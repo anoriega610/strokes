@@ -364,8 +364,8 @@ function socialCards() {
       ? `<div class="grow invited"><div class="gname"><b>${esc(g.name)}</b><small>${esc(g.ownerName || (g.members.find(m => m.id === g.owner) || {}).display_name || 'A friend')} invited you${g.count ? ` · ${g.count} member${g.count === 1 ? '' : 's'}` : ''}</small></div>
           <div class="fact"><button class="pri" data-act="grAccept" data-g="${g.id}">Join</button><button class="linkish" data-act="grLeave" data-g="${g.id}">Decline</button></div></div>`
       : `<div class="grow ${social.groupOpen === g.id ? 'open' : ''}"><button class="ghead" data-act="grOpen" data-g="${g.id}" aria-expanded="${social.groupOpen === g.id}">
-          <span class="gname"><b>${esc(g.name)}</b><small>${g.members.filter(m => m.status === 'joined').map(m => esc(short(m.display_name || 'Golfer'))).join(', ')}</small></span>
-          <span class="gcount">${g.members.filter(m => m.status === 'joined').length}</span></button>
+          <span class="gname"><b>${esc(g.name)}</b><small>${(n => `${n} member${n === 1 ? '' : 's'}`)(g.members.filter(m => m.status === 'joined').length)}${(n => n ? ` · ${n} invited` : '')(g.members.filter(m => m.status === 'invited').length)}</small></span>
+          <span class="gchev" aria-hidden="true"></span></button>
           ${social.groupOpen === g.id ? groupBody(g) : ''}</div>`).join('')
       : '<div class="fempty">Make a group for the people you play with most: your Saturday foursome, family, a league. Then add the whole group to a round in one tap.</div>'}
   </section>`;

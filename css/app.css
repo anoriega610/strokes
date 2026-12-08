@@ -385,3 +385,6 @@ details ul{font-size:14px;padding-left:18px}
 .catchup{border:1px solid #E2C878;background:#FBF4DF}.catchup .row+.row{margin-top:8px}
 .cugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.cugrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 .cugrid label small{display:block;font-weight:400;color:var(--mute)}.cugrid input{text-align:center;font-size:18px}
+.gchev{flex:none;width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px 2px;transition:transform .15s}
+.grow.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
+@media (prefers-reduced-motion:reduce){.gchev{transition:none}}

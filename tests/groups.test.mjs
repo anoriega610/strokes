@@ -46,6 +46,9 @@ console.log('dan after sign in:', Dn.w.location.hash, '|', Dn.T('#groups-card p'
 // Alex adds the group to a round
 await wait(200); A.w.location.hash='#social'; await A.click('[data-act=syncNow]',600);
 console.log('alex group:', A.T('#groups-card .gname small').join(' | '));
+{ const op = A.d.querySelector('#groups-card .grow.open [data-act=grOpen]'); if (op) await A.click('#groups-card .grow.open [data-act=grOpen]', 150); }
+dump(A,'groups_closed'); console.log('closed: names hidden:', !A.d.querySelector('#groups-card .gbody'), '| header:', A.T('#groups-card .grow:not(.invited) .gname small')[0]);
+await A.click('#groups-card [data-act=grOpen]', 150); console.log('opened names:', A.T('#groups-card .gbody .fname').join(', '));
 dump(A,'groups');
 A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});

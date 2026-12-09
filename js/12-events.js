@@ -78,9 +78,11 @@ function onClick(e) {
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
   if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'areaEdit') { disc.editArea = true; return render(); }
+  if (d.act === 'areaCancel') { disc.editArea = false; return render(); }
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }
   if (d.act === 'discSave') return discoverSave(d.id);
-  if (d.act === 'playCourse') { const c = findCourse(d.id); if (!c || isStarted()) return; applyCourse(R(), c); S.updatedAt = Date.now(); save(); location.hash = '#round'; return; }
+  if (d.act === 'playCourse') { const c = findCourse(d.id); if (!c || isStarted()) return; if (!isDrafting()) newDraft(); applyCourse(R(), c); S.updatedAt = Date.now(); save(); location.hash = '#round'; return; }
   if (d.act === 'homeBoard') { homeBoard = d.v; return render(); }
   if (d.act === 'openMoney') { roundMode = 'money'; location.hash = '#round'; return render(); }
   if (d.act === 'markPaid') { const e = (S.rounds || []).find(x => x.id === d.e); if (e) markPaid(e, d.k, d.v === '1'); return; }
@@ -199,6 +201,9 @@ function onClick(e) {
     case 'newPlan': newPlan(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'useVote': { const have = new Set(r.games.map(g => g.type)); voteTally(r).filter(([k]) => !have.has(k)).slice(0, 3).forEach(([k]) => r.games.push(newGame(k))); fixGames(); break; }
     case 'newDraft': newDraft(); location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'playMode': if (d.v === 'league') { location.hash = '#leagues'; window.scrollTo(0, 0); return; }
+      newDraft(); S.round.format = d.v === 'multi' ? 'multi' : 'four'; if (d.v === 'multi') { S.round.groupN = 2; S.round.group = {}; } location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'lgPlay': newDraft(); S.round.leagueId = d.l; S.round.format = 'four'; location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playAgain': playAgain(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playContinue': r.drafting = true; window.scrollTo(0, 0); break;
     case 'playCancel': if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; setupStep = 'players'; } else r.drafting = false; window.scrollTo(0, 0); break;   // a scheduled round stays saved
@@ -280,6 +285,8 @@ function onClick(e) {
     case 'gameWhoAll': r.games.find(x => x.id === d.g).who = []; break;
     case 'gameWhoGroup': { const g = r.games.find(x => x.id === d.g), all = makeCtx().ids; g.who = all.filter(i => groupOf(i) === +d.v); if (g.who.length === all.length) g.who = []; break; }
     case 'grp': viewGroup = d.v === 'all' ? 'all' : +d.v; render(); return;
+    case 'hsPick': { const k = 'h:p:' + r.hole; r.picks ||= {}; if (r.picks[k] === d.pick) { delete r.picks[k]; delete r.picks['h:v:' + r.hole]; } else r.picks[k] = d.pick; break; }
+    case 'hsSave': { const v = parseInt($('#hsVal')?.value, 10); r.picks ||= {}; if (v > 0 && v < 1000) r.picks['h:v:' + r.hole] = String(v); else delete r.picks['h:v:' + r.hole]; break; }
     case 'bbb': { const k = `b:${d.g}:${r.hole}:${d.k}`; r.picks ||= {}; if (r.picks[k] === d.pick) delete r.picks[k]; else r.picks[k] = d.pick; break; }
     case 'setTeam': {   // put this player on the team; if that team now has 3, the other player moves over
       const g = r.games.find(x => x.id === d.g), c = makeCtx(), [A, B] = teamsFor(c, g), want = +d.t;
@@ -369,6 +376,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.id === 'discForm') { e.preventDefault(); return discoverSearch(); }
+  if (e.target.id === 'areaForm') { e.preventDefault(); const v = ($('#areaCity')?.value || '').trim(); S.homeArea = v; disc.editArea = false; disc.area = null; S.updatedAt = Date.now(); save(); return render(); }
   if (e.target.id === 'lgFixForm') { e.preventDefault(); return leagueAction('fix', { s: e.target.dataset.s }); }
   if (e.target.id === 'leagueForm') { e.preventDefault(); return leagueAction('save', { id: e.target.dataset.id || null }); }
   if (e.target.id === 'groupForm') { e.preventDefault(); return groupAction('create'); }

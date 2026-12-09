@@ -15,8 +15,13 @@ function roundBar() {
 function playHome() {
   const r = R(), last = S.lastSetup, half = r.playing.length > 1 || !r.noCourse;
   const lastPlayers = last ? last.playing.filter(P).map(i => P(i).name) : [], lastGames = last ? last.games.filter(g => GAMES[g.type]).map(g => GAMES[g.type].name) : [];
-  return `<section class="card wizhead"><h1>Play</h1><p class="hint" style="margin:4px 0 0">Set up today's round, run it back with last time's group, or schedule one and send the invite.</p></section>
-  <section class="card"><div class="grid2"><button class="pri tall" data-act="newDraft">Start a Round</button><button class="tall" data-act="newPlan">Schedule a Round</button></div>
+  return `<section class="card wizhead"><h1>Play</h1><p class="hint" style="margin:4px 0 0">How are you playing today?</p></section>
+  <section class="card"><div class="modes">
+      <button class="mode" data-act="playMode" data-v="four"><b>4Some</b><span>One group of 2 to 5 players.</span></button>
+      <button class="mode" data-act="playMode" data-v="multi"><b>Multi-Group</b><span>An outing or trip: 6 to 16 players in 2 to 4 groups.</span></button>
+      <button class="mode" data-act="playMode" data-v="league"><b>League</b><span>Season rounds with your regulars and a running leaderboard.</span></button>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="ghost" data-act="newPlan">Schedule a Round for Later</button></div>
     ${half ? `<p class="hint" style="margin:12px 0 0">You have a round partly set up (${r.playing.length} player${r.playing.length === 1 ? '' : 's'}${r.noCourse ? '' : ' at ' + esc(r.courseName)}). <button class="linkish" data-act="playContinue">Continue Setup</button></p>` : ''}</section>
   ${last ? `<section class="card playagain"><div class="row"><h2 style="margin:0">Play Again</h2><button class="pri end" data-act="playAgain">Play Again</button></div>
     <p class="hint" style="margin:6px 0 10px">Same group, course and games as last time. You can change anything before you start.</p>
@@ -434,6 +439,9 @@ function archiveRound(liveId) {
     detail: results.filter(x => !x.bad && GAMES[x.g.type]).map(x => ({ name: GAMES[x.g.type].name, stake: x.g.stake, unit: GAMES[x.g.type].unit, line: x.line,
       money: Object.fromEntries((x.gc?.ids || c.ids).map(i => [i, cents(x.money?.[i])])) })),
     tx: settle(totals).map(t => ({ from: t.from, to: t.to, amt: t.amt, key: t.from + '|' + t.to })), paid: {} };
+  entry.courseId = R().courseId || null;
+  { const ts = c.ids.map(i => teeOf(i)).filter(Boolean).sort((a, b) => (b.yards || 0) - (a.yards || 0)); if (ts[0]) entry.tee = { name: String(ts[0].name).replace(/\s*\([MW]\)$/, ''), yards: ts[0].yards || null }; }
+  entry.holeStats = HOLES.filter(h => pickOf('h:p:' + h) && c.ids.includes(pickOf('h:p:' + h)) && +pickOf('h:v:' + h) > 0).map(h => ({ h, k: R().pars[h] === 3 ? 'ctp' : 'ld', name: c.name(pickOf('h:p:' + h)), v: +pickOf('h:v:' + h), me: pickOf('h:p:' + h) === S.meId }));
   entry.ref = entry.liveId || entry.id;
   S.rounds = [entry, ...(S.rounds || [])].slice(0, 200);
   schedulePayReminders(entry);

@@ -14,7 +14,7 @@ const dump=n=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+d.docu
 const head=()=>T('.wizhead span')[0]+' — '+T('.wizhead h1')[0];
 await wait(200);
 await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
-console.log('play home:', T('.wizhead h1')[0], '|', T('main button').filter(t => /Start a Round|Schedule a Round|Continue Setup/.test(t)).join(', '));
+console.log('play home:', T('.wizhead h1')[0], '|', [...T('main .modes button b'), ...T('main button').filter(t => /Schedule a Round|Continue Setup/.test(t))].join(', '));
 await click('[data-act=playContinue]');
 console.log(head());
 await click('.stepnav .pri'); console.log(head());

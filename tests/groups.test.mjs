@@ -52,7 +52,7 @@ await A.click('#groups-card [data-act=grOpen]', 150); console.log('opened names:
 dump(A,'groups');
 A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});
-A.w.location.hash='#round'; await wait(80); if (A.d.querySelector('[data-act=playCancel]')) await A.click('[data-act=playCancel]'); await A.click('[data-act=newDraft]');
+A.w.location.hash='#round'; await wait(80); if (A.d.querySelector('[data-act=playCancel]')) await A.click('[data-act=playCancel]'); await A.click('[data-act=playMode][data-v=four]');
 console.log('players step group buttons:', A.T('.grouppick button').join(','));
 await A.click('[data-act=grAddPlay]'); const notice = A.T('.warn').find(t => /friend/.test(t)); await walkTo(A.d, A.w, 'tees');
 console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '), '| notice:', notice);

@@ -19,7 +19,7 @@ await go('#social'); console.log('strip:', T('.roundbar')[0], '| link:', d.query
 await go('#home'); console.log('no strip on home:', !d.querySelector('.roundbar'));
 await go('#round'); await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
 await go('#leagues'); console.log('strip gone after discard:', !d.querySelector('.roundbar'));
-await go('#round'); console.log('play home:', T('.wizhead h1')[0], '| buttons:', T('main .grid2 button').join(', '), '| continue:', T('main .hint').find(t => /partly set up/.test(t)), '| play again:', !!d.querySelector('[data-act=playAgain]'));
+await go('#round'); console.log('play home:', T('.wizhead h1')[0], '| buttons:', T('main .modes button b').join(', '), '| continue:', T('main .hint').find(t => /partly set up/.test(t)), '| play again:', !!d.querySelector('[data-act=playAgain]'));
 await walkTo(d, w, 'start'); await click('[data-act=startRound]');
 for (let h = 0; h < 18; h++) { d.querySelector('[data-act=go][data-fill]').click(); await wait(8); }
 await click('[data-act=finishRound]', 300);
@@ -31,5 +31,5 @@ console.log('play again opens:', stepOf(d), '|', T('.wizhead span')[0], '| playe
 await wait(900); { const r = JSON.parse(w.localStorage.getItem('strokes-v1')).round; console.log('round copied:', r.playing.length, 'players |', r.courseName, '|', r.games.map(g => g.type).join(',')); }
 await click('[data-act=playCancel]'); console.log('close:', T('.wizhead h1')[0], '|', T('main .hint').find(t => /partly set up/.test(t)));
 await click('[data-act=playContinue]'); console.log('continue:', stepOf(d));
-await click('[data-act=playCancel]'); await click('[data-act=newDraft]'); console.log('start fresh:', stepOf(d), '| players:', d.querySelectorAll('[data-play]:checked').length);
+await click('[data-act=playCancel]'); await click('[data-act=playMode][data-v=four]'); console.log('start fresh:', stepOf(d), '| players:', d.querySelectorAll('[data-play]:checked').length);
 console.log('ERRORS:', errs); process.exit(0);

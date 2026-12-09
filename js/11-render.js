@@ -97,11 +97,12 @@ async function joinPlay() {
 const ALIASES = { setup: 'round', play: 'round', games: 'discover' };   // old links still work
 const route = () => { const h = location.hash.slice(1).split('/')[0], t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 const routeArg = () => decodeURIComponent(location.hash.slice(1).split('/')[1] || '');
-const TAB_OF = { player: 'social', handicap: 'home', rounds: 'home', summary: 'round' };   // pages that live under another tab
+const TAB_OF = { player: 'social', handicap: 'home', rounds: 'home', summary: 'round', course: 'discover', leagues: 'round' };   // pages that live under another tab
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
   if (location.hash === '#results') { roundMode = 'money'; history.replaceState(null, '', location.pathname + location.search + '#round'); }   // the old Pay tab
   const t = route();
+  if (/^#games\b/.test(location.hash)) disc.show = 'games';   // the old Game Guide link opens the Games view
   document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + (TAB_OF[t] || t); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const ab = $('#acctBtn');
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);

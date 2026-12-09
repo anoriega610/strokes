@@ -10,7 +10,7 @@ export async function walkTo(d, w, target, opts = {}) {
     const cur = stepOf(d);
     if (process.env.WALK_DEBUG) console.log('walk at', cur);
     if (cur === target || (target === 'start' && (d.querySelector('[data-act=startRound]') || (!['how', 'home'].includes(cur) && !d.querySelector('.stepnav .pri'))))) return cur;   // 'start' = the last step
-    if (cur === 'home') await tap(!opts.fresh && d.querySelector('[data-act=playContinue]') ? '[data-act=playContinue]' : '[data-act=newDraft]');   // keep the players already picked
+    if (cur === 'home') await tap(!opts.fresh && d.querySelector('[data-act=playContinue]') ? '[data-act=playContinue]' : '[data-act=playMode][data-v=four]');   // keep the players already picked
     else if (cur === 'how') {
       if (opts.league) await tap(`[data-act=pickHow][data-v=league][data-league="${opts.league}"]`);
       else if (opts.event === 'cup') await tap('[data-act=pickHow][data-v=cup]');

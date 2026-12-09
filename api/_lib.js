@@ -43,5 +43,10 @@ export function normalize(c) {
     par: holes.map(h => num(h.par)),
     si: holes.map(h => num(h.handicap_index ?? h.handicap ?? h.stroke_index)),
     tees,
+    // course profile: contact details and where to book (blank when the database doesn't have them)
+    info: {
+      phone: c.phone || '', website: c.website || '', address: c.address || '', type: c.type || '',
+      booking: c.booking_link || '', architect: c.architect || '', year: num(c.year_built) || undefined,
+    },
   };
 }

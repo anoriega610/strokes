@@ -538,6 +538,14 @@ function scoreMark(g, par) {
   if (g == null) return '';
   return `<span class="mk ${markKind(g, par)}">${g}</span>`;
 }
+// Optional on each hole: closest to the pin (par 3) or longest drive (par 4 and 5). Feeds the course page's hole records.
+function holeStatBox(c, vis, h, par) {
+  const p3 = par === 3, who = pickOf('h:p:' + h), val = pickOf('h:v:' + h), lbl = p3 ? 'Closest to the Pin' : 'Longest Drive';
+  return `<details class="hstat" ${who ? 'open' : ''}><summary>${lbl}${who ? `: ${esc(short(c.name(who) || ''))}${val ? ` · ${esc(val)} ${p3 ? 'ft' : 'yds'}` : ''}` : ' (optional)'}</summary>
+    <div class="row" style="margin-top:6px">${vis.map(i => `<button type="button" data-act="hsPick" data-pick="${i}" class="small ${who === i ? 'on' : ''}" aria-pressed="${who === i}">${esc(short(c.name(i)))}</button>`).join('')}</div>
+    ${who ? `<div class="row" style="margin-top:8px;align-items:flex-end"><label class="f" style="flex:0 1 140px">${p3 ? 'Feet from the pin' : 'Yards'}<input id="hsVal" type="number" inputmode="numeric" min="1" max="999" value="${esc(val || '')}" placeholder="${p3 ? '8' : '275'}"></label><button type="button" data-act="hsSave">Save</button></div>` : ''}
+  </details>`;
+}
 function playParts() {
   const c = makeCtx(), r = R(), h = r.hole;
   const par = r.pars[h], si = r.si[h], { results } = runAll(c);
@@ -571,6 +579,7 @@ function playParts() {
     ${bbbs.map(x => `<div class="wolf"><b>Bingo Bango Bongo</b>${BBB.map(k => { const cur = pickOf(`b:${x.g.id}:${h}:${k}`); return `
       <div style="margin-top:8px"><span class="hint" style="margin:0">${BBB_LABEL[k]}</span>
       <div class="row" style="margin-top:4px">${x.gc.ids.map(i => `<button data-act="bbb" data-g="${x.g.id}" data-k="${k}" data-pick="${i}" class="${cur === i ? 'on' : ''}">${esc(short(c.name(i)))}</button>`).join('')}</div></div>`; }).join('')}</div>`).join('')}
+    ${holeStatBox(c, vis, h, par)}
     <div class="row" style="margin-top:14px">
       ${h > 0 ? `<button data-act="go" data-h="${h - 1}">← Last Hole</button>` : ''}
       ${h < 17 ? `<button class="pri end" data-act="go" data-fill="1" data-h="${h + 1}">Next Hole →</button>` : `<button class="pri end" data-act="go" data-fill="1" data-h="18">See Results &amp; Pay →</button>`}

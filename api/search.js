@@ -10,7 +10,8 @@ export default async function handler(req, res) {
     if (!r.ok) throw new Error('OpenGolfAPI answered ' + r.status);
     const data = await r.json();
     const courses = (data.courses || []).slice(0, 25).map(c => ({
-      id: c.id, name: c.course_name, city: c.city, state: c.state, par: c.par_total, yards: c.total_yardage,
+      id: c.id, name: c.course_name, city: c.city, state: c.state, par: c.par ?? c.par_total, yards: c.total_yardage ?? c.yardage, holes: c.holes ?? null,
+      lat: c.lat ?? null, lng: c.lng ?? null, type: c.type || '',
     }));
     // let Vercel cache each search for a day, so we're gentle on the free API
     res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');

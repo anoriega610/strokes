@@ -5,7 +5,7 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
-  'nearby-api': [/town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+ \| Aviara Golf Club [\d.]+$/m, /by location: 2 \| first: Encinitas Ranch Golf Course \| geocoded: 1/, /nothing sent: 400/],
+  'nearby-api': [/town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+ \| Aviara Golf Club [\d.]+$/m, /by location: 2 \| first: Encinitas Ranch Golf Course \| geocoded: 1/, /nothing sent: 400/, /all sources down: 200 0 \| No courses found/],
   'players-step': [/top: Your 4Some \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
     /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
   'courses': [/play landing: 4Some, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 4Some, Multi-Group, League/,

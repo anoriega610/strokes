@@ -10,7 +10,7 @@ export async function walkTo(d, w, target, opts = {}) {
     const cur = stepOf(d);
     if (process.env.WALK_DEBUG) console.log('walk at', cur);
     if (cur === target || (target === 'start' && (d.querySelector('[data-act=startRound]') || (!['how', 'home'].includes(cur) && !d.querySelector('.stepnav .pri'))))) return cur;   // 'start' = the last step
-    if (cur === 'home') await tap(!opts.fresh && d.querySelector('[data-act=playContinue]') ? '[data-act=playContinue]' : '[data-act=playMode][data-v=four]');   // keep the players already picked
+    if (cur === 'home') await tap(!opts.fresh && d.querySelector('[data-act=playContinue]') ? '[data-act=playContinue]' : `[data-act=playMode][data-v=${opts.mode || 'four'}]`);   // keep the players already picked
     else if (cur === 'how') {
       if (opts.league) await tap(`[data-act=pickHow][data-v=league][data-league="${opts.league}"]`);
       else if (opts.event === 'cup') await tap('[data-act=pickHow][data-v=cup]');
@@ -25,4 +25,9 @@ export async function walkTo(d, w, target, opts = {}) {
     else { const nx = d.querySelector('.stepnav .pri'); if (!nx || nx.disabled) throw new Error(`walkTo ${target}: stuck on ${cur} (${d.querySelector('.stepnav + .hint')?.textContent || 'no Next'})`); await tap('.stepnav .pri'); }
   }
   throw new Error('walkTo: never reached ' + target);
+}
+
+// Open the Your People / Your Groups dropdowns on the Players step so their rows can be ticked
+export async function openPlayers(d, which = 'people') {
+  const b = d.querySelector(`[data-act=pDrop][data-k=${which}][aria-expanded=false]`); if (b) { b.click(); await new Promise(r => setTimeout(r, 80)); }
 }

@@ -285,6 +285,7 @@ function addProfileToGame(f) {
     p = { id: uid(), name: f.display_name || f.username || 'Friend', index: f.handicap_index != null ? +f.handicap_index : 18, venmo: f.venmo || '', ghin: f.ghin || undefined, friendId: fid };
     S.players.push(p); R().scores[p.id] = HOLES.map(() => null);
   }
+  if (!R().playing.includes(p.id) && R().playing.length >= playerCap()) { roundNotice = `Every spot is filled (${playerCap()} players). Untick someone first.`; return; }
   if (!R().playing.includes(p.id)) { R().playing = S.players.map(x => x.id).filter(id => id === p.id || R().playing.includes(id)); placeNew(p.id); }
 }
 function socialCards() {

@@ -1,7 +1,7 @@
 import { appHtml } from './app.mjs';
 // Score entry starts at par (circles under par, squares over; Next Hole keeps par), and the Ryder Cup:
 // rounds can be added or cut, each round has its own course, and the cup is editable mid-round.
-import { walkTo, stepOf } from './walk.mjs';
+import { walkTo, stepOf } from './walk.mjs'; import { openPlayers } from './walk.mjs';
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
 const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
@@ -36,7 +36,7 @@ await click('.dots [data-h="5"]'); await wait(900); console.log('hole 2 after ju
 await click('[data-act=rmode][data-m=card]'); console.log('card marks:', [...d.querySelectorAll('table.sc .mk')].slice(0, 4).map(m => (m.className.replace('mk', '').trim() || 'par') + m.textContent).join(' '));
 await click('[data-act=rmode][data-m=enter]');
 // ---- Ryder Cup ----
-await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await walkTo(d, w, 'players');
+await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('#tabs a.playtab', 100); await walkTo(d, w, 'players', { mode: 'multi', fresh: true }); await openPlayers(d);
 for (let k = 0; k < 6; k++) { const c = [...d.querySelectorAll('[data-play]')].find(x => !x.checked); if (!c) break; c.checked = true; c.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50); }
 console.log('cup players:', d.querySelectorAll('[data-play]:checked').length);
 await walkTo(d, w, 'how'); await click('[data-act=pickHow][data-v=cup]');

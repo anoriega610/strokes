@@ -410,3 +410,7 @@ details ul{font-size:14px;padding-left:18px}
 @media (min-width:640px){.modes{grid-template-columns:repeat(3,1fr)}}
 .lglist .lgplay{padding:0 0 10px}
 .fdrop{border-top:1px solid var(--line)}.fdrop.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
+.pslot{list-style:none;margin:6px 4px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);font-size:14px}
+.pcard .pdrop+.pdrop{border-top:1px solid var(--line)}.pdrop.open>.ghead .gchev,.pgroup.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
+.psearch{width:100%;margin:2px 0 8px}.pgroup{list-style:none;border-bottom:1px solid var(--line)}.pgroup>.row{flex-wrap:nowrap}.pgroup>.row .ghead{flex:1}
+.pgroup .plist{margin:0 0 8px 12px}.prow2.muted{opacity:.7}.ppick input:disabled+.mono{opacity:.5}

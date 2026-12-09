@@ -1,5 +1,5 @@
 import { appHtml } from './app.mjs';
-import { walkTo } from './walk.mjs';
+import { walkTo } from './walk.mjs'; import { openPlayers } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -54,6 +54,6 @@ A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});
 A.w.location.hash='#round'; await wait(80); if (A.d.querySelector('[data-act=playCancel]')) await A.click('[data-act=playCancel]'); await A.click('[data-act=playMode][data-v=four]');
 console.log('players step group buttons:', A.T('.grouppick button').join(','));
-await A.click('[data-act=grAddPlay]'); const notice = A.T('.warn').find(t => /friend/.test(t)); await walkTo(A.d, A.w, 'tees');
+await openPlayers(A.d, 'groups'); await A.click('[data-act=grAddPlay]'); const notice = A.T('.warn').find(t => /friend/.test(t)); await walkTo(A.d, A.w, 'tees');
 console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '), '| notice:', notice);
 console.log('ERRORS:', errs); process.exit(0);

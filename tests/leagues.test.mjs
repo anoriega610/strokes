@@ -1,5 +1,5 @@
 import { appHtml } from './app.mjs';
-import { walkTo, stepOf } from './walk.mjs';
+import { openPlayers, walkTo, stepOf } from './walk.mjs';
 // Leagues: create one with a scoring choice, invite a friend, join by link, standings for each format,
 // a league round from the Event step posts scores when it finishes, the commissioner's tools, the Game
 // Guide, and player profile pages.
@@ -82,7 +82,7 @@ await go('#leagues'); console.log('list:', T('.lglist li').join(' | '));
 
 // a league round: pick it on the Event step, play 18 with Nick, finish → scores post
 await go('#round'); await walkTo(d, w, 'players');
-{ const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
+{ await openPlayers(d); const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
 await walkTo(d, w, 'how');
 console.log('event options:', T('[data-act=pickHow] b').join(' | '));
 await walkTo(d, w, 'start', { league: L.id });

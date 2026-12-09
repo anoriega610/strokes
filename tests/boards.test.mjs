@@ -1,6 +1,6 @@
 // Home leaderboard tabs: GHIN index, most birdies, lowest gross, lowest net (you + friends, last 12 months).
 import { appHtml } from './app.mjs';
-import { walkTo } from './walk.mjs';
+import { openPlayers, walkTo } from './walk.mjs';
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { makeServer } from './fake.mjs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
 const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
@@ -24,7 +24,7 @@ await wait(150); d.querySelector('#acEmail').value = 'alex@example.com'; d.query
 d.querySelector('#authForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(700);
 // Alex plays 18 with Nick: birdies on holes 1 and 2, par everywhere else
 w.location.hash = '#round'; await wait(100); await walkTo(d, w, 'players');
-{ const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
+{ await openPlayers(d); const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
 await walkTo(d, w, 'start'); await click('[data-act=startRound]');
 for (let h = 0; h < 18; h++) { if (h < 2) { const me = [...d.querySelectorAll('.prow')].find(r => /Alex/.test(r.textContent)); me.querySelector('[data-act=sc][data-d="-1"]').click(); await wait(10); } d.querySelector('[data-act=go][data-fill]').click(); await wait(10); }
 await click('[data-act=finishRound]', 400);

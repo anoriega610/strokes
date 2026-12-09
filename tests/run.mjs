@@ -5,6 +5,8 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
+  'players-step': [/top: Your 4Some \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
+    /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
   'courses': [/play landing: 4Some, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 4Some, Multi-Group, League/,
     /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: A Course Near You/, /spotlight: Encinitas Ranch Golf Course \| Encinitas · Public · Par 72 · New to you \| more: Encinitas Executive/,
     /games view jump box gone: true/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,

@@ -103,7 +103,8 @@ function render() {
   if (location.hash === '#results') { roundMode = 'money'; history.replaceState(null, '', location.pathname + location.search + '#round'); }   // the old Pay tab
   const t = route();
   if (/^#games\b/.test(location.hash)) disc.show = 'games';   // the old Game Guide link opens the Games view
-  document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + (TAB_OF[t] || t); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  const mine = (t === 'player' && ['', 'me', cloud.user?.id].includes(routeArg())) || t === 'account';
+  document.querySelectorAll('#tabs a').forEach(a => { const on = mine ? a.id === 'profileTab' : a.getAttribute('href') === '#' + (TAB_OF[t] || t); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const ab = $('#acctBtn');
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
     ab.innerHTML = u ? esc((prof().name || u.email || u.phone || '?')[0].toUpperCase())

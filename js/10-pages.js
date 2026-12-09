@@ -259,7 +259,7 @@ function viewPlayer() {
   const who = id === 'me' ? { name: pf.name || 'You', username: pf.username, index: pf.index, ghin: pf.ghin }
     : f ? { name: f.display_name, username: f.username, index: f.handicap_index == null ? null : +f.handicap_index, ghin: f.ghin }
     : gm ? { name: gm.display_name, username: gm.username, index: gm.handicap_index == null ? null : +gm.handicap_index, ghin: gm.ghin } : null;
-  const back = `<a class="btn ghost small" href="${id === 'me' ? '#social' : '#social'}">← Back</a>`;
+  const back = id === 'me' ? '' : `<a class="btn ghost small" href="#social">← Back</a>`;
   if (!who) return `<section class="card">${back}<h2 style="margin-top:12px">Profile Not Available</h2><p class="hint">You can see a golfer's profile once you're friends or in the same group.</p></section>`;
   if (id !== 'me' && f && pp.id !== id) { if (cloud.sb) loadPlayerRounds(id); }
   const canSee = id === 'me' || !!f, loading = canSee && id !== 'me' && pp.rows == null;

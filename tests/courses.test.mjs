@@ -57,5 +57,6 @@ await go('#course/oga-' + UUID); await wait(100);
 console.log('your rounds:', T('.cstats div').join(' | '));
 console.log('records:', T('.crec li')[0], '| hole 1:', T('.hlist li')[0], '| hole 3:', T('.hlist li')[2]);
 dump('course_after');
+await go('#player/me'); dump('profile'); console.log('profile tab:', d.querySelector('#tabs a.on')?.id, '| tabs:', T('#tabs a span').join(', '));
 console.log('ERRORS:', JSON.stringify(errs));
 process.exit(0);

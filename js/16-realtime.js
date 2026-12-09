@@ -263,12 +263,11 @@ function viewSocialTab() {
   if (!cloud.user) return `<section class="card"><h2>Social</h2><p>Sign in to add friends, see the rounds they post, and invite them to your games.</p><a class="btn pri" href="#account">Sign In</a></section>`;
   if (social.missing || social.feedMissing) return `<section class="card"><h2>Social</h2><p>Social needs a one-time database update.</p><p class="hint">Site owner: run <code>supabase/social.sql</code> in the Supabase SQL Editor.</p></section>`;
   if (!social.ready) return `<section class="card"><h2>Social</h2><p class="hint">Loading…</p></section>`;
-  const { profileCard, friendsCard, groupsCard } = socialCards();
+  const { friendsCard, groupsCard } = socialCards();
   const liveRounds = social.live.filter(l => l.status === 'live');
   const notes = social.notes.slice(0, 15);
   setTimeout(markNotesRead, 1500);   // seen once the tab has been open a moment
   return `
-  ${profileCard}
   ${liveRounds.length ? `<section class="card"><h2>Live Rounds</h2><ul class="list">${liveRounds.map(l => `<li><div><b>${esc(l.course)}</b><div class="sub"><span class="livedot"></span>${esc(nameOf(l.host) || 'A friend')} is keeping score</div></div>
     ${l.my === 'joined' ? `<button class="pri" data-act="watchLive" data-id="${esc(l.id)}">Watch</button>` : `<div class="row"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div>`}</li>`).join('')}</ul></section>` : ''}
   ${friendsCard}

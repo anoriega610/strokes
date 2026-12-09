@@ -85,6 +85,8 @@ function onClick(e) {
   if (d.act === 'frRequest') return socialAction('request', d.id);
   if (d.act === 'friendsOpen') { social.friendsOpen = !social.friendsOpen; return render(); }
   if (d.act === 'areaEdit') { disc.editArea = true; return render(); }
+  if (d.act === 'nearMe') return useMyLocation();
+  if (d.act === 'allNear') { disc.allNear = true; return render(); }
   if (d.act === 'areaCancel') { disc.editArea = false; return render(); }
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }
   if (d.act === 'discSave') return discoverSave(d.id);
@@ -384,7 +386,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.id === 'discForm') { e.preventDefault(); return discoverSearch(); }
-  if (e.target.id === 'areaForm') { e.preventDefault(); const v = ($('#areaCity')?.value || '').trim(); S.homeArea = v; disc.editArea = false; disc.area = null; S.updatedAt = Date.now(); save(); return render(); }
+  if (e.target.id === 'areaForm') { e.preventDefault(); const v = ($('#areaCity')?.value || '').trim(); if (!v) return; store.set('strokes-near', JSON.stringify({ city: v })); disc.editArea = false; disc.near = null; disc.areaMsg = ''; return render(); }
   if (e.target.id === 'lgFixForm') { e.preventDefault(); return leagueAction('fix', { s: e.target.dataset.s }); }
   if (e.target.id === 'leagueForm') { e.preventDefault(); return leagueAction('save', { id: e.target.dataset.id || null }); }
   if (e.target.id === 'groupForm') { e.preventDefault(); return groupAction('create'); }

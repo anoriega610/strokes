@@ -10,10 +10,11 @@ const UUID = '153d9fce-cd3e-42a7-bca6-71b41f400dc3', UUID2 = '253d9fce-cd3e-42a7
 const SEARCH = { courses: [{ id: UUID, name: 'Encinitas Ranch Golf Course', city: 'Encinitas', state: 'CA', par: 72, holes: 18, type: 'Public' }, { id: UUID2, name: 'Encinitas Executive', city: 'Encinitas', state: 'CA', par: 54, holes: 18, type: 'Public' }] };
 const COURSE = { id: 'oga-' + UUID, name: 'Encinitas Ranch Golf Course', city: 'Encinitas, CA', holeCount: 18, par: [4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5], si: Array.from({ length: 18 }, (_, i) => i + 1),
   tees: [{ name: 'Blue (M)', rating: 71.4, slope: 128, yards: 6587, holes: Array(18).fill(366) }], info: { phone: '760.944.1936', website: 'https://www.encinitasranchgolf.com/', address: '1275 Quail Gardens Dr, Encinitas, CA 92024, USA', type: 'Public', booking: 'https://book.example/encinitas' } };
+const NEAR = { center: { lat: 33.07, lng: -117.27, label: 'Encinitas, CA' }, courses: [{ name: 'Encinitas Ranch Golf Course', id: UUID, lat: 33.07, lng: -117.28, miles: 1.2, city: 'Encinitas', type: 'Public' }, { name: 'Aviara Golf Club', lat: 33.1, lng: -117.29, miles: 5.4 }] };
 const calls = [], errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/#home', beforeParse(w) {
   w.ResizeObserver = class { observe() {} disconnect() {} }; w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {}; w.CSS = { escape: s => s }; w.open = () => null;
-  w.fetch = async url => { url = String(url); calls.push(url.split('?')[0]); const body = url.startsWith('api/search') ? SEARCH : url.startsWith('api/course') ? COURSE : JSON.parse(courses); return { ok: true, json: async () => body }; };
+  w.fetch = async url => { url = String(url); calls.push(url.split('?')[0]); const body = url.startsWith('api/nearby') ? NEAR : url.startsWith('api/search') ? SEARCH : url.startsWith('api/course') ? COURSE : JSON.parse(courses); return { ok: true, json: async () => body }; };
   w.addEventListener('error', e => errs.push(e.message)); w.console.error = (...a) => errs.push(a.map(x => x?.message || String(x)).join(' ')); } });
 const w = dom.window, d = w.document, T = s => [...d.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim());
 const dump = n => fs.writeFileSync(SHOTS + '_shot_' + n + '.html', '<!doctype html>' + d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
@@ -27,13 +28,14 @@ await click('[data-act=playMode][data-v=league]'); console.log('league opens:', 
 await go('#round'); await click('[data-act=playMode][data-v=multi]'); console.log('multi picked:', w.location.hash, '| step:', T('.wizhead h1, .wizhead h2')[0]);
 await go('#home'); await click('#tabs a.playtab', 150); console.log('play tab after setup started:', T('main .modes button b').join(', '), '| continue:', !!d.querySelector('[data-act=playContinue]'));
 // Discover: Courses first, spotlight asks for an area
-await go('#discover'); console.log('discover tabs:', T('.discseg button').join(', '), '| on:', T('.discseg button.on')[0], '| first card:', T('main section h2')[0]);
+await go('#discover'); console.log('discover tabs:', T('.discseg button').join(', '), '| on:', T('.discseg button.on')[0], '| first card:', T('main section h2')[0], '| location button:', !!d.querySelector('[data-act=nearMe]'));
 d.querySelector('#areaCity').value = 'Encinitas'; d.querySelector('#areaForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(200);
-console.log('spotlight:', T('.spot .spotmain b')[0], '|', T('.spot .spotmain small')[0], '| more:', T('.spot .btn.small').join(', '));
+console.log('near:', T('.nearbar b')[0], '| sections:', T('main section h2').join(' / '));
+console.log('featured:', T('.spot .spotmain b')[0], '| all near:', T('.nearlist li').join(' | '));
 dump('discover');
-await click('[data-act=discShow][data-v=games]'); console.log('games view jump box gone:', !d.querySelector('.gjump'), '| first:', T('main section h2')[1]);
+await click('[data-act=discShow][data-v=games]'); console.log('games view jump box gone:', !d.querySelector('.gjump'), '| sections:', T('main section h2').join(' / '));
 // Course page from the spotlight
-await click('[data-act=discShow][data-v=courses]'); await click('.spot .spotmain', 250);
+await click('[data-act=discShow][data-v=courses]'); await click('.nearlist li a', 250);
 console.log('course page:', w.location.hash, '|', T('main h1')[0], '| book:', d.querySelector('.cacts a.pri')?.getAttribute('href'), '| call:', d.querySelector('.cacts a[href^="tel:"]')?.getAttribute('href'), '| site:', !!d.querySelector('.cacts a[href*="encinitasranch"]'));
 console.log('course facts:', T('.chead .hint')[0], '| address:', T('.chead p')[1]);
 console.log('holes listed:', d.querySelectorAll('.hlist li').length, '| hole 3:', T('.hlist li')[2]);

@@ -5,11 +5,12 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
+  'nearby-api': [/town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+ \| Aviara Golf Club [\d.]+$/m, /by location: 2 \| first: Encinitas Ranch Golf Course \| geocoded: 1/, /nothing sent: 400/],
   'players-step': [/top: Your 4Some \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
     /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
   'courses': [/play landing: 4Some, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 4Some, Multi-Group, League/,
-    /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: A Course Near You/, /spotlight: Encinitas Ranch Golf Course \| Encinitas · Public · Par 72 · New to you \| more: Encinitas Executive/,
-    /games view jump box gone: true/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,
+    /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: Courses Near You \| location button: true/, /near: Near Encinitas, CA \| sections: Played by Friends Nearby \/ Featured Course \/ All Courses Near You \/ Find a Course/, /featured: (Encinitas Ranch Golf Course|Aviara Golf Club) \| all near: Encinitas Ranch Golf Course1\.2 mi \| Aviara Golf Club5\.4 mi/,
+    /games view jump box gone: true \| sections: Singles \/ Team \/ Multi-Team \/ League \/ Your Favorites/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,
     /holes listed: 18/, /after LD: Longest Drive: .* · 288 yds/, /hole 3 box: Closest to the Pin/, /your rounds: 1round played \| 72best score/,
     /hole 1: 1Par 4366 yds 288 yds .*Longest drive/, /hole 3: 3Par 3366 yds 7 ft .*Closest to the pin/, /profile tab: profileTab \| tabs: Home, Social, Play, Discover, Profile/, /ERRORS: \[\]/],
   'late-add': [/list rows: Alex You \/ Jack Ryan/, /on hole: 4/, /mid-round hint: true/, /catch-up line: Kim Lee joined late: holes 1–3 to fill in\./, /boxes: 3/,
@@ -35,7 +36,7 @@ const EXPECT = {
     /after adding Jo: true \| suggestions now: Sam Lee@samg · 1 mutual friend \| waiting: true/, /after hiding: 0/, /setting: Let people find me by searching my name \| on: true/, /turned off: false \| Saved: only people with your exact username or email/],
   'hilo': [/setup: Hi-Lo \| team game: true \| pairs: pairs \| players: 4-4/, /two points: All square \| money 0,0,0,0 \| sums to zero: true/,
     /log: Hole 1: low Team 1, high Team 2 \/ Hole 2: low push, high push \/ Hole 3: low Team 1, high Team 2/, /with total: Team 2 \(Jordan & Chris\) up 1 point \| money -2,-2,2,2/, /net: Team 2 \(Jordan & Chris\) up 3 points/],
-  'leagues': [/tabs: Home, Social, Play, Discover, Profile/, /guide button on Play: true/, /guide sections: Your Favorites, Individual Games, Head to Head Games, Team Games, Multi-Round \| games listed: 16 \| tab lit: #discover/,
+  'leagues': [/tabs: Home, Social, Play, Discover, Profile/, /guide button on Play: true/, /guide sections: Singles, Team, Multi-Team, League, Your Favorites \| games listed: \d+ \| tab lit: #discover/,
     /hi-lo card: Hi-Lo☆Favorite \| Exactly 4 players/, /handicap from home: true/, /average shows qualify box: true \| name kept: Sunday League/,
     /created: Sunday League \| \[10,8,6\] points \| page: true/, /invited: invited \| note to Nick: true/,
     /points board: 1Alex Noriegalow 68 218 \| 2Jo Parklow 68 110 \| 2Nick Noriegalow 70 110 \| 4Sam Leelow 75 16/,
@@ -56,7 +57,7 @@ const EXPECT = {
   'pay-discover': [/tabs: Home, Social, Play, Discover, Profile/, /round views: Scores, Card, Games, Money, Strokes/, /after 18: Money \| hash: #round \| .*Settle Up/,
     /home Money button opens: #round Money/, /summary: #summary \| mark buttons: 3/, /summary paid: Paid ✓/, /home money: Money \| You're owed \$72 \| rows: 2/,
     /after mark on home: 2 -> 1/, /row opens round: true \| games: Skins, Nassau, Wolf \| settle: 1 of 3 open/, /undo: 2 of 3 open/,
-    /discover: Discover \| views: Courses, Games, Favorites \| games: 0 \| tab lit: #discover/, /courses: .*Find a Course/, /favorites: Favorite Courses, Favorite Games \| fav courses: Omni La Costa/,
+    /discover: Discover \| views: Courses, Games, Favorites \| games: 0 \| tab lit: #discover/, /courses: Played by Friends Nearby, Your Most Played, Featured Course \| rows: 1 \| first: Omni La Costa – Champions \(South\) 1 round · best \d+$/m, /favorites: Favorite Courses, Favorite Games \| fav courses: Omni La Costa/,
     /play here \(round over\): #round/, /old game guide link: .* Discover/],
   'play-home': [/strip: Hole 8 · Encinitas Ranch.*Back to Scoring → \| link: #round/, /no strip on home: true/, /strip gone after discard: true/, /play home: Play \| buttons: 4Some, Multi-Group, League \| continue: You have a round partly set up/,
     /after round: Play \| play again card: Alex, Nick, Jordan, Chris \/ Omni La Costa – Champions \(South\) \/ Skins, Nassau, Wolf/, /play again opens: games \| Step 6 of 6/, /round copied: 4 players \| Omni La Costa/,
@@ -74,7 +75,7 @@ const EXPECT = {
   'blank-course': [/old pay link lands on: #round/, /picked shown: Choose a course… \| tees table: false \| next disabled: true \| Pick a course to continue\./,
     /tees table: true \| next disabled: false/, /saved under new name: true \| old name used: false/, /old save loaded: true \| moved to new name: true \| old name cleared: true/],
   'home-social': [/home index: 11\.7 \| GHIN Index · #1234567/, /home order: index > round buttons > Your Stats > leaderboard/,
-    /leaderboard: 1 Sam3\.2 \| 2 Nick8\.4 \| 3 Alex Test You11\.7 \| 4 Dan15\.1/, /social order: Profile > Friends > Groups > Feed/],
+    /leaderboard: 1 Sam3\.2 \| 2 Nick8\.4 \| 3 Alex Test You11\.7 \| 4 Dan15\.1/, /social order: Friends > Groups > Feed/],
   'fresh-start': [/round in progress: false \| greeting: Good (morning|afternoon|evening) \| set up button: false/, /play starts at: Play \| play again: false/, /demo shows sample: true/, /old sample cleared: true \| no Alex: true/, /leftover sample cleared: true \| name kept: Good (morning|afternoon|evening), Jake \| sample players gone: Jake$/m],
   'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
 };

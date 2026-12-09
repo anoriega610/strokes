@@ -38,9 +38,9 @@ await click('[data-act=markPaid][data-v="0"]'); console.log('undo:', T('main .ch
 await go('#discover');
 console.log('discover:', T('.wizhead h1')[0], '| views:', T('.discseg button').join(', '), '| games:', d.querySelectorAll('.gcard').length, '| tab lit:', d.querySelector('#tabs a.on')?.getAttribute('href'));
 await click('[data-act=discShow][data-v=courses]'); console.log('courses:', T('main h2').slice(0, 3).join(', '), '| rows:', d.querySelectorAll('.crow').length, '| first:', T('.crow')[0]?.slice(0, 80));
-await click('.crow [data-act=fav]'); await click('#game-skins [data-act=fav]').catch(() => {});
+const cid = JSON.parse(courses).courses[0].id; await go('#course/' + cid); console.log('course page:', T('main h1')[0]); await click('.chead [data-act=fav]'); await go('#discover');
 await click('[data-act=discShow][data-v=favorites]'); console.log('favorites:', T('main h2').join(', '), '| fav courses:', T('.crow b').join(', '));
 dump('discover');
-await click('[data-act=discShow][data-v=courses]'); await click('.crow [data-act=playCourse]', 100); console.log('play here (round over):', w.location.hash, '|', T('.wizhead h1')[0]);
+await go('#course/' + cid); await click('.cacts [data-act=playCourse]', 100); console.log('play here (round over):', w.location.hash, '|', T('.wizhead h1')[0]);
 await go('#games'); console.log('old game guide link:', w.location.hash, T('.wizhead h1')[0]);
 console.log('ERRORS:', errs); process.exit(0);

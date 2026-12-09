@@ -414,3 +414,4 @@ details ul{font-size:14px;padding-left:18px}
 .pcard .pdrop+.pdrop{border-top:1px solid var(--line)}.pdrop.open>.ghead .gchev,.pgroup.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
 .psearch{width:100%;margin:2px 0 8px}.pgroup{list-style:none;border-bottom:1px solid var(--line)}.pgroup>.row{flex-wrap:nowrap}.pgroup>.row .ghead{flex:1}
 .pgroup .plist{margin:0 0 8px 12px}.prow2.muted{opacity:.7}.ppick input:disabled+.mono{opacity:.5}
+.nearlist li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}

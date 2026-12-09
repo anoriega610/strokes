@@ -298,7 +298,7 @@ function gameKind(G) { return G.teams || G.team ? 'Team' : G.min === 2 && G.max 
 function gamePlayers(G) { return G.min === G.max ? `Exactly ${G.min} players` : `${G.min}–${G.max} players`; }
 function gameTeams(G) { return G.teams === 'pairs' ? 'Two teams of 2' : G.teams === 'any' ? '2 to 4 teams, any size' : G.team ? 'Teams' : 'Every player for themselves'; }
 // Discover: every game and course in one place, with your favorites up top
-const disc = { q: '', results: [], msg: '', busy: false, show: 'courses', area: null, areaMsg: '', editArea: false };
+const disc = { q: '', results: [], msg: '', busy: false, show: 'courses', near: null, areaMsg: '', editArea: false, allNear: false };
 async function discoverSearch() {
   disc.q = ($('#dq')?.value || '').trim(); disc.results = [];
   if (disc.q.length < 2) { disc.msg = 'Type at least 2 letters.'; return render(); }
@@ -325,7 +325,7 @@ const normName = n => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const cinfo = {};                       // course id → full course from the course database (contact info, booking link)
 function courseById(id) {
   if (!id) return null;
-  if (id.startsWith('name:')) { const n = normName(id.slice(5)); return allCourses().find(c => normName(c.name) === n) || { id, name: id.slice(5), city: '', par: [], si: [], tees: [], byName: true }; }
+  if (id.startsWith('name:')) { const n = normName(id.slice(5)); return allCourses().find(c => normName(c.name) === n) || (cinfo[id]?.course ? { ...cinfo[id].course, id, ogaId: cinfo[id].course.id } : { id, name: id.slice(5), city: '', par: [], si: [], tees: [], byName: true }); }
   return findCourse(id) || cinfo[id]?.course || null;
 }
 // Load contact details once per course: straight from the database for OpenGolfAPI courses, by name search for the built-in list
@@ -336,11 +336,11 @@ async function loadCourseInfo(id) {
     if (!oid) { const c = courseById(id); if (!c) throw new Error('none');
       const res = await fetch('api/search?q=' + encodeURIComponent(c.name.replace(/[–—-].*$/, '').trim())), data = await res.json();
       const city = normName(String(c.city || '').split(',')[0]);
-      const hit = (data.courses || []).find(x => normName(x.name) === normName(c.name)) || (data.courses || []).find(x => !city || normName(x.city) === city);
+      const cs = data.courses || [], hit = cs.find(x => normName(x.name) === normName(c.name)) || cs.find(x => sameCourse(x.name, c.name) && (!city || normName(x.city) === city)) || cs.find(x => sameCourse(x.name, c.name));
       oid = hit?.id; }
     if (!oid) throw new Error('none');
     const res = await fetch('api/course?id=' + encodeURIComponent(oid)), c = await res.json(); if (!res.ok) throw new Error(c.error);
-    cinfo[id] = { state: 'ok', course: id.startsWith('oga-') ? c : cinfo[id].course, info: c.info || {}, lat: c.lat, lon: c.lon };
+    cinfo[id] = { state: 'ok', course: id.startsWith('oga-') || id.startsWith('name:') ? c : cinfo[id].course, info: c.info || {}, lat: c.lat, lon: c.lon };
   } catch (e) { cinfo[id] = { state: 'none', course: cinfo[id]?.course }; }
   if (route() === 'course' || route() === 'discover') render();
 }
@@ -371,23 +371,23 @@ function viewCourse() {
   const id = routeArg(), c = courseById(id);
   if (!c && id.startsWith('oga-') && !cinfo[id]) loadCourseInfo(id);
   if (!c) return `<section class="card"><a class="linkish" href="#discover">← Discover</a><h1 style="margin:8px 0 0">${cinfo[id]?.state === 'none' ? 'Course Not Found' : 'Loading Course…'}</h1></section>`;
-  if (!c.byName && !c.info && !cinfo[c.id]) loadCourseInfo(c.id);
-  const info = infoOf(c), rec = courseRecords(c), saved = !!findCourse(c.id), started = isStarted();
+  if (!c.info && !cinfo[c.id]) loadCourseInfo(c.id);
+  const info = infoOf(c), rec = courseRecords(c), savedC = findCourse(c.id) || findCourse(c.ogaId), saved = !!savedC, started = isStarted(), ogaUuid = id.startsWith('oga-') ? id.slice(4) : c.ogaId ? c.ogaId.slice(4) : null;
   const yds = (c.tees || []).map(t => t.yards).filter(Boolean), back = (c.tees || [])[0];
   const facts = [c.city, info.type, c.par?.length ? `Par ${sum(c.par)}` : '', yds.length ? (Math.min(...yds) === Math.max(...yds) ? `${yds[0].toLocaleString()} yds` : `${Math.min(...yds).toLocaleString()}–${Math.max(...yds).toLocaleString()} yds`) : '', info.year ? `Opened ${info.year}` : '', info.architect ? `Designed by ${info.architect}` : ''].filter(Boolean);
   const tel = info.phone ? info.phone.replace(/[^\d+]/g, '') : '';
   const who = p => `${esc(p.me ? 'You' : p.name)}`;
   return `<section class="card chead">
     <a class="linkish" href="#discover">← Discover</a>
-    <div class="row" style="align-items:flex-start;margin-top:6px"><h1 style="margin:0;flex:1 1 220px">${esc(c.name)}</h1>${c.byName ? '' : favBtn('favCourses', c.id, c.name)}</div>
+    <div class="row" style="align-items:flex-start;margin-top:6px"><h1 style="margin:0;flex:1 1 220px">${esc(c.name)}</h1>${saved ? favBtn('favCourses', savedC.id, c.name) : ''}</div>
     <p class="hint" style="margin:4px 0 0">${facts.map(esc).join(' · ')}</p>
     ${info.address ? `<p style="margin:8px 0 0">${esc(info.address)}</p>` : ''}
     <div class="row cacts">
       <a class="btn pri" href="${esc(bookLink(c, info))}" target="_blank" rel="noopener">Book a Tee Time</a>
       ${tel ? `<a class="btn" href="tel:${esc(tel)}">Call ${esc(info.phone)}</a>` : ''}
       ${info.website ? `<a class="btn ghost" href="${esc(info.website)}" target="_blank" rel="noopener">Website</a>` : ''}
-      ${saved ? `<button class="ghost" data-act="playCourse" data-id="${esc(c.id)}" ${started ? 'disabled title="Finish the round in progress first"' : ''}>Play Here</button>`
-        : id.startsWith('oga-') ? `<button class="ghost" data-act="discSave" data-id="${esc(id.slice(4))}">Save Course</button>` : ''}
+      ${saved ? `<button class="ghost" data-act="playCourse" data-id="${esc(savedC.id)}" ${started ? 'disabled title="Finish the round in progress first"' : ''}>Play Here</button>`
+        : ogaUuid ? `<button class="ghost" data-act="discSave" data-id="${esc(ogaUuid)}">Save Course</button>` : ''}
     </div>
     ${cinfo[c.id]?.state === 'loading' ? '<p class="hint">Looking up contact details…</p>' : ''}
   </section>
@@ -408,63 +408,91 @@ function viewCourse() {
         <span class="hrec">${x ? `<b>${p3 ? `${x.v} ft` : `${x.v} yds`}</b> ${esc(x.me ? 'You' : x.name)}<small>${p3 ? 'Closest to the pin' : 'Longest drive'} · ${esc(rDay(x.date))}</small>` : `<small>${p3 ? 'No closest to the pin yet' : 'No longest drive yet'}</small>`}</span></li>`; }).join('')}</ul></section>` : ''}
   ${info.website || info.phone ? '' : cinfo[c.id]?.state === 'none' ? '<p class="hint" style="padding:0 6px">No phone or website on file for this course yet.</p>' : ''}`;
 }
-// A course near you: the area you play most (or one you type), a public course you haven't played, a new pick each week
-function homeArea() {
-  if (S.homeArea) return S.homeArea;
-  const n = {}; (S.rounds || []).forEach(e => { const c = courseById(e.courseId) || allCourses().find(x => normName(x.name) === normName(e.course)); const city = String(c?.city || '').split(',')[0].trim(); if (city && city !== 'My courses') n[city] = (n[city] || 0) + 1; });
-  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : '';
+// Courses near you: your phone's location (kept on this device only) or a town you type, 30-mile radius
+const SPONSORED = null;   // a paying course goes here: { name, id (oga-… or built-in), blurb, link }
+const courseKey = n => String(n || '').toLowerCase().replace(/golf (course|club|links)|country club|\bgc\b|\bcc\b|the /g, '').replace(/[^a-z0-9]/g, '');
+const sameCourse = (a, b) => { const x = courseKey(a), y = courseKey(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 6 && (x.includes(y) || y.includes(x)))); };
+function homeSpot() {
+  try { const v = JSON.parse(store.get('strokes-near') || 'null'); if (v && (v.city || isFinite(v.lat))) return v; } catch (_) {}
+  const city = S.homeArea || (() => { const n = {}; (S.rounds || []).forEach(e => { const c = courseById(e.courseId) || allCourses().find(x => normName(x.name) === normName(e.course)); const ct = String(c?.city || '').trim(); if (ct && ct !== 'My courses') n[ct] = (n[ct] || 0) + 1; });
+    return (Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [])[0] || ''; })();
+  return city ? { city, guessed: !S.homeArea } : null;
 }
-async function loadArea(city) {
-  disc.area = { city, state: 'loading', list: [] };
-  try { const res = await fetch('api/search?q=' + encodeURIComponent(city)), data = await res.json(); if (!res.ok) throw new Error(data.error);
-    const want = normName(city), list = (data.courses || []).filter(x => normName(x.city) === want && (x.holes == null || x.holes >= 18));
-    disc.area = { city, state: 'ok', list }; }
-  catch (e) { disc.area = { city, state: 'err', list: [] }; }
+const spotKey = sp => sp ? (sp.city ? 'c:' + sp.city : `g:${sp.lat},${sp.lng}`) : '';
+async function loadNear(sp) {
+  disc.near = { key: spotKey(sp), state: 'loading', list: [] };
+  try { const qs = sp.city ? 'city=' + encodeURIComponent(sp.city) : `lat=${sp.lat}&lng=${sp.lng}`;
+    const res = await fetch('api/nearby?' + qs), data = await res.json(); if (!res.ok) throw new Error(data.error);
+    disc.near = { key: spotKey(sp), state: 'ok', list: data.courses || [], label: data.center?.label || sp.city || '', err: data.error || '' }; }
+  catch (e) { disc.near = { key: spotKey(sp), state: 'err', list: [], err: e.message || 'Nearby courses are unavailable right now.' }; }
   if (route() === 'discover') render();
 }
-function spotlightCard() {
-  const city = homeArea();
-  if (!city || disc.editArea) return `<section class="card spot"><h2>A Course Near You</h2><p class="hint" style="margin:0 0 8px">Tell us where you usually play and we'll point out a local course to try.</p>
-    <form id="areaForm" class="row"><input id="areaCity" placeholder="City, like Encinitas" value="${esc(S.homeArea || '')}" aria-label="City you play in" style="flex:1 1 180px;width:auto"><button class="pri" type="submit">Show Courses</button>${disc.editArea ? '<button type="button" class="linkish" data-act="areaCancel">Cancel</button>' : ''}</form></section>`;
-  if (disc.area?.city !== city) { loadArea(city); return ''; }
-  if (disc.area.state === 'loading') return `<section class="card spot"><h2>A Course Near You</h2><p class="hint" style="margin:0">Finding courses in ${esc(city)}…</p></section>`;
-  const played = new Set((S.rounds || []).map(e => normName(e.course)));
-  const pool = disc.area.list.filter(x => !played.has(normName(x.name))), pub = pool.filter(x => /public|municipal|resort|semi/i.test(x.type || ''));
-  const pick = (pub.length ? pub : pool.length ? pool : disc.area.list), wk = Math.floor(Date.now() / 6048e5), x = pick.length ? pick[wk % pick.length] : null;
-  if (!x) return `<section class="card spot"><h2>A Course Near You</h2><p class="hint" style="margin:0">No courses found in ${esc(city)}. <button class="linkish" data-act="areaEdit">Change area</button></p></section>`;
-  const others = disc.area.list.filter(y => y.id !== x.id).slice(0, 4);
-  return `<section class="card spot"><div class="row"><h2 style="margin:0">A Course Near You</h2><button class="linkish end" data-act="areaEdit">${esc(city)} · Change</button></div>
-    <a class="spotmain" href="#course/oga-${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc([x.city, x.type, x.par ? 'Par ' + x.par : ''].filter(Boolean).join(' · '))}${played.has(normName(x.name)) ? '' : ' · New to you'}</small></a>
-    <div class="row"><a class="btn pri" href="#course/oga-${esc(x.id)}">See the Course</a></div>
-    ${others.length ? `<p class="hint" style="margin:10px 0 4px">More in ${esc(city)}</p><div class="row">${others.map(y => `<a class="btn ghost small" href="#course/oga-${esc(y.id)}">${esc(y.name)}</a>`).join('')}</div>` : ''}</section>`;
+function useMyLocation() {
+  if (!navigator.geolocation) { disc.areaMsg = "This browser can't share your location. Type a town instead."; disc.editArea = true; return render(); }
+  disc.areaMsg = 'Finding you…'; render();
+  navigator.geolocation.getCurrentPosition(p => { const v = { lat: Math.round(p.coords.latitude * 100) / 100, lng: Math.round(p.coords.longitude * 100) / 100 };
+    store.set('strokes-near', JSON.stringify(v)); disc.areaMsg = ''; disc.editArea = false; disc.near = null; render(); },
+    () => { disc.areaMsg = "Location is off for Strokes. Type a town instead, or allow location in your phone's settings."; disc.editArea = true; render(); }, { timeout: 10000, maximumAge: 36e5 });
 }
-// Where your friends have been playing: newest rounds first, with a small standings chart
-function friendRoundsCard() {
-  if (!cloud.user) return '';
-  const posts = (social.posts || []).filter(p => p.user_id !== cloud.user.id && p.course).slice(0, 5);
-  if (!posts.length) return `<section class="card"><h2>Friends' Recent Rounds</h2><p class="hint" style="margin:0">When your friends finish rounds, the courses they played show up here.</p></section>`;
-  return `<section class="card"><h2>Friends' Recent Rounds</h2>${posts.map(p => {
-    const sm = p.summary || {}, ps = (sm.players || []).filter(x => x.gross > 0).sort((a, b) => a.gross - b.gross);
-    const cid = sm.courseId && courseById(sm.courseId) && !courseById(sm.courseId).byName ? sm.courseId : 'name:' + p.course;
-    const lo = ps.length ? ps[0].gross : 0, hi = ps.length ? ps[ps.length - 1].gross : 0;
-    const facts = [`${(sm.players || []).length} players`, sm.tee ? `Back tees: ${sm.tee.name}${sm.tee.yards ? ` (${Number(sm.tee.yards).toLocaleString()} yds)` : ''}` : '', (sm.games || []).length ? sm.games.join(', ') : 'No games'].filter(Boolean);
-    return `<article class="frnd"><div class="row"><a class="plink" href="#course/${esc(encodeURIComponent(cid))}"><b>${esc(p.course)}</b></a><small class="end hint" style="margin:0">${esc(nameOf(p.user_id) || 'A friend')} · ${esc(rDay(p.played_on))}</small></div>
-      <p class="hint" style="margin:2px 0 6px">${facts.map(esc).join(' · ')}</p>
-      ${ps.length ? `<ol class="mini">${ps.slice(0, 6).map((x, k) => `<li><span class="mpl">${k + 1}</span><span class="mnm">${esc(short(x.name))}</span>
-        <span class="mbar"><i style="width:${hi > lo ? Math.round(100 - 60 * (x.gross - lo) / (hi - lo)) : 100}%"></i></span><b>${x.gross}</b>${x.money ? `<small class="${x.money > 0 ? 'up' : 'down'}">${x.money > 0 ? '+' : '−'}${usd(Math.abs(x.money))}</small>` : '<small></small>'}</li>`).join('')}</ol>` : ''}
-    </article>`; }).join('')}</section>`;
+const nearLink = x => x.id ? `#course/oga-${encodeURIComponent(x.id)}` : `#course/${encodeURIComponent('name:' + x.name)}`;
+function miniStandings(sm) {
+  const ps = (sm.players || []).filter(x => x.gross > 0).sort((a, b) => a.gross - b.gross); if (!ps.length) return '';
+  const lo = ps[0].gross, hi = ps[ps.length - 1].gross;
+  return `<ol class="mini">${ps.slice(0, 6).map((x, k) => `<li><span class="mpl">${k + 1}</span><span class="mnm">${esc(short(x.name))}</span>
+    <span class="mbar"><i style="width:${hi > lo ? Math.round(100 - 60 * (x.gross - lo) / (hi - lo)) : 100}%"></i></span><b>${x.gross}</b>${x.money ? `<small class="${x.money > 0 ? 'up' : 'down'}">${x.money > 0 ? '+' : '−'}${usd(Math.abs(x.money))}</small>` : '<small></small>'}</li>`).join('')}</ol>`;
+}
+function nearbyCards() {
+  const sp = homeSpot();
+  const where = `<section class="card nearbar">${!sp || disc.editArea ? `<h2>Courses Near You</h2><p class="hint" style="margin:0 0 8px">Share your location or type a town to see courses within 30 miles.</p>
+      <div class="row"><button class="pri" data-act="nearMe">Use My Location</button></div>
+      <form id="areaForm" class="row" style="margin-top:8px"><input id="areaCity" placeholder="Or type a town, like Encinitas, CA" value="${esc(sp?.city || '')}" aria-label="Town" style="flex:1 1 180px;width:auto"><button type="submit">Show Courses</button>${disc.editArea && sp ? '<button type="button" class="linkish" data-act="areaCancel">Cancel</button>' : ''}</form>
+      ${disc.areaMsg ? `<p class="hint">${esc(disc.areaMsg)}</p>` : ''}`
+    : `<div class="row"><span><b>Near ${esc(disc.near?.label || sp.city || 'you')}</b><small class="hint" style="margin:0;display:block">Within 30 miles${sp.city ? '' : ' of your location'}</small></span><button class="linkish end" data-act="areaEdit">Change</button></div>`}</section>`;
+  if (!sp || disc.editArea) return where;
+  if (disc.near?.key !== spotKey(sp)) { loadNear(sp); return where + '<section class="card"><p class="hint" style="margin:0">Finding courses near you…</p></section>'; }
+  if (disc.near.state === 'loading') return where + '<section class="card"><p class="hint" style="margin:0">Finding courses near you…</p></section>';
+  const list = disc.near.list, near = n => list.find(x => sameCourse(x.name, n));
+  // 1) Played by friends nearby: friends' rounds at courses inside the radius, latest round's highlights
+  const posts = cloud.user ? (social.posts || []).filter(p => p.user_id !== cloud.user.id && p.course && near(p.course)) : [];
+  const byCourse = new Map(); posts.forEach(p => { const x = near(p.course), k = courseKey(x.name); if (!byCourse.has(k)) byCourse.set(k, { x, posts: [] }); byCourse.get(k).posts.push(p); });
+  const friendsCard = `<section class="card"><h2>Played by Friends Nearby</h2>${byCourse.size ? [...byCourse.values()].slice(0, 6).map(({ x, posts: ps }) => { const p = ps[0], sm = p.summary || {};
+      const who = [...new Set(ps.map(q => nameOf(q.user_id) || 'A friend'))];
+      const facts = [`${(sm.players || []).length} players`, sm.tee ? `Back tees: ${sm.tee.name}${sm.tee.yards ? ` (${Number(sm.tee.yards).toLocaleString()} yds)` : ''}` : '', (sm.games || []).length ? sm.games.join(', ') : 'No games'].filter(Boolean);
+      return `<article class="frnd"><div class="row"><a class="plink" href="${nearLink(x)}"><b>${esc(x.name)}</b></a><small class="end hint" style="margin:0">${x.miles != null ? x.miles + ' mi' : ''}</small></div>
+        <p class="hint" style="margin:2px 0 0">${esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ` +${who.length - 3}` : ''} · ${ps.length} round${ps.length === 1 ? '' : 's'} · last ${esc(rDay(p.played_on))}</p>
+        <p class="hint" style="margin:2px 0 6px">${facts.map(esc).join(' · ')}</p>${miniStandings(sm)}</article>`; }).join('')
+    : `<p class="hint" style="margin:0">${cloud.user ? 'None of your friends have posted a round within 30 miles yet.' : '<a href="#account">Sign in</a> to see where your friends play.'}</p>`}</section>`;
+  // 2) Your most played
+  const mp = {}; (S.rounds || []).forEach(e => { const k = courseKey(e.course); if (!k) return; const me = e.players.find(x => x.id === S.meId);
+    (mp[k] ||= { name: e.course, id: e.courseId, n: 0, best: null }).n++; if (me?.gross > 0 && (e.holes ?? 18) >= 18 && (mp[k].best == null || me.gross < mp[k].best)) mp[k].best = me.gross; });
+  const top = Object.values(mp).sort((a, b) => b.n - a.n).slice(0, 5);
+  const mineCard = top.length ? `<section class="card"><h2>Your Most Played</h2><ul class="list">${top.map(c => `<li class="crow"><div><a class="plink" href="#course/${esc(encodeURIComponent(c.id && courseById(c.id) ? c.id : 'name:' + c.name))}"><b>${esc(c.name)}</b></a>
+      <div class="sub">${c.n} round${c.n === 1 ? '' : 's'}${c.best ? ` · best ${c.best}` : ''}${near(c.name)?.miles != null ? ` · ${near(c.name).miles} mi` : ''}</div></div></li>`).join('')}</ul></section>` : '';
+  // 3) Sponsored (when a course pays for the spot), otherwise a featured local course you haven't played, new each week
+  const played = new Set((S.rounds || []).map(e => courseKey(e.course)));
+  const pool = list.filter(x => !played.has(courseKey(x.name))), wk = Math.floor(Date.now() / 6048e5), feat = pool.length ? pool[wk % pool.length] : null;
+  const sponCard = SPONSORED ? `<section class="card spot"><div class="row"><h2 style="margin:0">${esc(SPONSORED.name)}</h2><span class="chip end">Sponsored</span></div><p class="hint">${esc(SPONSORED.blurb || '')}</p>
+      <div class="row"><a class="btn pri" href="#course/${esc(encodeURIComponent(SPONSORED.id))}">See the Course</a>${SPONSORED.link ? `<a class="btn ghost" href="${esc(SPONSORED.link)}" target="_blank" rel="noopener">Book a Tee Time</a>` : ''}</div></section>`
+    : feat ? `<section class="card spot"><div class="row"><h2 style="margin:0">Featured Course</h2><span class="chip end">New to you</span></div>
+      <a class="spotmain" href="${nearLink(feat)}"><b>${esc(feat.name)}</b><small>${esc([feat.city, feat.type, feat.miles != null ? feat.miles + ' mi away' : ''].filter(Boolean).join(' · '))}</small></a>
+      <div class="row"><a class="btn pri" href="${nearLink(feat)}">See the Course</a></div></section>` : '';
+  // 4) Every course within 30 miles
+  const shown = disc.allNear ? list : list.slice(0, 12);
+  const allCard = `<section class="card"><h2>All Courses Near You</h2>${list.length ? `<ul class="list nearlist">${shown.map(x => `<li><a class="plink" href="${nearLink(x)}"><b>${esc(x.name)}</b></a><span class="hint" style="margin:0">${x.miles != null ? x.miles + ' mi' : ''}</span></li>`).join('')}</ul>
+      ${list.length > shown.length ? `<button class="ghost" data-act="allNear">Show All ${list.length}</button>` : ''}`
+    : `<p class="hint" style="margin:0">${esc(disc.near.err || 'No courses found within 30 miles.')}</p>`}</section>`;
+  return where + friendsCard + mineCard + sponCard + allCard;
 }
 function viewDiscover() {
   const tabs = [['courses', 'Courses'], ['games', 'Games'], ['favorites', 'Favorites']], favG = (S.favGames || []).filter(k => GAMES[k] && !GAMES[k].hidden).length, favC = (S.favCourses || []).map(findCourse).filter(Boolean);
   const head = `<section class="card wizhead"><h1>Discover</h1><p class="hint" style="margin:4px 0 0">Courses near you, where your friends have been playing, and every game you can play.</p>
     <div class="seg discseg" role="tablist" aria-label="Discover">${tabs.map(([k, l]) => `<button role="tab" data-act="discShow" data-v="${k}" class="${disc.show === k ? 'on' : ''}" aria-selected="${disc.show === k}">${l}${k === 'favorites' && favG + favC.length ? ` <small>${favG + favC.length}</small>` : ''}</button>`).join('')}</div></section>`;
   if (disc.show === 'courses') {
-    const byCity = {}; COURSES.forEach(c => (byCity[c.city] ||= []).push(c));
-    return `${head}${spotlightCard()}${friendRoundsCard()}<section class="card"><h2>Find a Course</h2><form id="discForm" class="row"><input id="dq" type="search" value="${esc(disc.q)}" placeholder="Search any US course" style="flex:1 1 180px;width:auto" aria-label="Search courses"><button class="pri" type="submit">Search</button></form>
+    return `${head}${nearbyCards()}<section class="card"><h2>Find a Course</h2><form id="discForm" class="row"><input id="dq" type="search" value="${esc(disc.q)}" placeholder="Search any US course" style="flex:1 1 180px;width:auto" aria-label="Search courses"><button class="pri" type="submit">Search</button></form>
       ${disc.msg ? `<p class="hint">${esc(disc.msg)}</p>` : ''}
       ${disc.results.length ? `<ul class="list">${disc.results.map(r => `<li class="crow"><div><a class="plink" href="#course/oga-${esc(r.id)}"><b>${esc(r.name)}</b></a><div class="sub">${esc([r.city, r.state].filter(Boolean).join(', '))}</div></div><button class="small end" data-act="discSave" data-id="${esc(r.id)}">☆ Save to Favorites</button></li>`).join('')}</ul>` : ''}</section>
       ${S.myCourses?.length ? `<section class="card"><h2>My Courses</h2><ul class="list">${S.myCourses.map(courseRow).join('')}</ul></section>` : ''}
-      ${Object.keys(byCity).sort().map(city => `<section class="card"><h2>${esc(city)}</h2><ul class="list">${byCity[city].map(courseRow).join('')}</ul></section>`).join('')}`;
+`;
   }
   if (disc.show === 'favorites') return `${head}<section class="card"><h2>Favorite Courses</h2>${favC.length ? `<ul class="list">${favC.map(courseRow).join('')}</ul>` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any course and it shows here, and as a one-tap pick when you set up a round.</p>'}</section>` + viewGames(true);
   return head + viewGames(false);
@@ -478,11 +506,15 @@ function viewGames(onlyFavs) {
     <dl class="gfacts"><div><dt>Players</dt><dd>${esc(gamePlayers(G))}</dd></div><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${esc(G.unit)} (default $${G.stake})</dd></div>
       ${G.opts?.length ? `<div><dt>Options</dt><dd>${G.opts.map(o => esc(o.label)).join('; ')}</dd></div>` : ''}</dl></article>`;
   if (onlyFavs) return `<section class="card" id="gk-Favorites"><h2>Favorite Games</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game and it shows here, and first on the Games step when you set up a round.</p>'}</section>`;
-  return `
-  <section class="card" id="gk-Favorites"><h2>Your Favorites</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game below and it shows here, and first on the Games step when you set up a round.</p>'}</section>
-  ${kinds.map(t => `<section class="card" id="gk-${t.replace(/ /g, '')}"><h2>${t} Games</h2><p class="hint" style="margin:0 0 6px">${sub[t]}</p>${list.filter(([, G]) => gameKind(G) === t).map(x => card(x)).join('')}</section>`).join('')}
-  <section class="card" id="gk-Cup"><h2>Multi-Round</h2><article class="gcard"><div class="ghead"><h3>Ryder Cup</h3></div>
-    <p>Two teams play for points over 1 to 8 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Choose Multi-round on the Event step.</p>
-    <dl class="gfacts"><div><dt>Players</dt><dd>2–16 players</dd></div><div><dt>Format</dt><dd>Two teams, 1 to 8 rounds</dd></div></dl></article></section>
+  const sec = { Singles: list.filter(([, G]) => !G.team && !G.teams), Team: list.filter(([, G]) => (G.team || G.teams) && G.teams !== 'any'), 'Multi-Team': list.filter(([, G]) => G.teams === 'any') };
+  const desc = { Singles: 'Every player for themselves: the whole group, or one against one.', Team: 'Two teams, usually 2 v 2 inside a foursome.', 'Multi-Team': '2 to 4 teams of any size, or two teams over several rounds. Great for outings and trips.',
+    League: 'Season-long standings with your regulars. Pick one of these when you start a league on Play → League.' };
+  return `${Object.keys(sec).map(t => `<section class="card" id="gk-${t.replace(/\W/g, '')}"><h2>${t}</h2><p class="hint" style="margin:0 0 6px">${desc[t]}</p>${sec[t].map(x => card(x)).join('')}
+    ${t === 'Multi-Team' ? `<article class="gcard"><div class="ghead"><h3>Ryder Cup</h3></div>
+      <p>Two teams play for points over 1 to 8 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Pick Ryder Cup on the How Are You Playing step.</p>
+      <dl class="gfacts"><div><dt>Players</dt><dd>2–16 players</dd></div><div><dt>Format</dt><dd>Two teams, 1 to 8 rounds</dd></div></dl></article>` : ''}</section>`).join('')}
+  <section class="card" id="gk-League"><h2>League</h2><p class="hint" style="margin:0 0 6px">${desc.League}</p>${Object.values(LEAGUE_FORMATS).map(F => `<article class="gcard"><div class="ghead"><h3>${esc(F.name)}</h3></div><p>${esc(F.blurb)}</p></article>`).join('')}
+    <div class="row"><a class="btn ghost" href="#leagues">Go to Leagues</a></div></section>
+  <section class="card" id="gk-Favorites"><h2>Your Favorites</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game and it shows here and first on the Games step.</p>'}</section>
   <div class="row"><a class="btn pri" href="#round">Set Up a Round</a></div>`;
 }

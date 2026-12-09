@@ -525,7 +525,7 @@ begin
   select * into r from public.live_rounds
     where length(coalesce(code, '')) >= 10 and code in (score_code, edit_code) and status = 'live';
   if r.id is null then raise exception 'This link can''t enter scores (the round may be over)'; end if;
-  if k !~ '^[wb]:[A-Za-z0-9_-]{1,40}:([0-9]|1[0-7])(:(bingo|bango|bongo))?$' or length(coalesce(pick, '')) > 40 then raise exception 'Not a valid pick'; end if;
+  if (k !~ '^[wb]:[A-Za-z0-9_-]{1,40}:([0-9]|1[0-7])(:(bingo|bango|bongo))?$' and k !~ '^h:[pv]:([0-9]|1[0-7])$') or length(coalesce(pick, '')) > 40 then raise exception 'Not a valid pick'; end if;
   s := jsonb_set(r.state, '{round,picks}', coalesce(r.state -> 'round' -> 'picks', '{}'::jsonb));
   s := case when pick is null then s #- array['round', 'picks', k] else jsonb_set(s, array['round', 'picks', k], to_jsonb(pick)) end;
   update public.live_rounds set state = s, updated_at = now() where id = r.id;

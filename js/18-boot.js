@@ -11,6 +11,7 @@ loadCourses().then(() => {
   // …including people who saved their profile while it was still showing (it then looked like their own round)
   if (!demo && isLeftoverSample(S)) { clearLeftoverSample(S); saveLocal(); }
   applyProfileToMe();
+  if (!isStarted() && R().drafting && !R().sched) R().drafting = false;   // opening the app lands on Play's start page, not mid-setup
   if (R().format === 'cup') { R().event = 'cup'; R().format = S.cup && cupPlayers().length > 5 ? 'multi' : 'four'; }   // older saves
   if (R().event === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';
   setTimeout(syncGhin, 1500);   // official index from GHIN (once the USGA connection is live)

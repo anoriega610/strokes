@@ -391,6 +391,10 @@ document.addEventListener('submit', e => {
 let lastRoute = '';
 // Visiting #sentry-test sends one deliberate error, to check error reports reach Sentry
 function sentryTest() { if (location.hash === '#sentry-test') { location.hash = '#home'; setTimeout(() => { throw new Error('Strokes test error: Sentry is connected'); }, 1500); } }
+// Tapping the Play tab always opens the 4Some / Multi-Group / League page (a setup in progress waits behind Continue Setup)
+function toPlayLanding() { if (!S || isStarted() || editing) return; const r = R(); if (r.event === 'cup' && S.cup && S.cup.status !== 'done') return;
+  if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; } else r.drafting = false; setupStep = 'players'; }
+document.addEventListener('click', e => { if (e.target.closest('#tabs a.playtab')) { toPlayLanding(); if (route() === 'round') { window.scrollTo(0, 0); render(); } } }, true);
 window.addEventListener('hashchange', sentryTest); window.addEventListener('load', sentryTest);
 window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); if (t === 'leagues') refreshLeagues(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });

@@ -409,3 +409,4 @@ details ul{font-size:14px;padding-left:18px}
 .mode b{font-size:20px}.mode span{font-weight:400;color:var(--mute);font-size:14px}
 @media (min-width:640px){.modes{grid-template-columns:repeat(3,1fr)}}
 .lglist .lgplay{padding:0 0 10px}
+.fdrop{border-top:1px solid var(--line)}.fdrop.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}

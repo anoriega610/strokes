@@ -78,6 +78,7 @@ function onClick(e) {
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
   if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'friendsOpen') { social.friendsOpen = !social.friendsOpen; return render(); }
   if (d.act === 'areaEdit') { disc.editArea = true; return render(); }
   if (d.act === 'areaCancel') { disc.editArea = false; return render(); }
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }

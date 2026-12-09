@@ -41,7 +41,7 @@ const EXPECT = {
     /fixed: 77 69 41 \| Score fixed\./, /9-hole board: 1Sam Leelow 38 119 \| –Alex Noriega 0– \| –Jo Park 0– \| –Nick Noriega 0– \| Stableford points, net scores · 9-hole rounds/, /list: Sunday League.*1st\d+ stableford/, /event options: Foursome \| Multi-group \| League round: Sunday League \| Ryder Cup/, /round header: League: Sunday League/,
     /posted: 2 \| u-alex 18h/, /net = gross - hcp: true \| same day: true/, /confirm: Remove Alex Noriega's score\?/, /score removed: true/,
     /nick profile: Nick Noriega \| 8\.4GHIN index \| stats: 2rounds \/ 80\.0scoring average \/ 78best/, /nick games: Skins2 \/ Nassau1 \| recent: 2/,
-    /my profile: Alex Noriega \| rounds: 1round/, /non-friend: Profile Not Available/, /leaderboard links: .*#player\/me/, /friend link: true \| view profile: true/,
+    /my profile: Alex Noriega \| rounds: 1round/, /non-friend: Profile Not Available/, /leaderboard links: .*#player\/me/, /friends closed: true \| Your Friends\d+ friends?/, /friend link: true \| view profile: true/,
     /delete confirm: Delete Sunday League\?/, /deleted: true \| back to list: #leagues/],
   'favorites': [/empty favorites: Tap ☆ Favorite/, /favorites: Wolf, Hi-Lo \| hi-lo star: ★Favorite true/, /after unstar: Wolf$/m,
     /course starred: ★Favorite \| quick picks: Omni La Costa – Champions \(South\) \| select group: ★ Favorites/, /games step first picks: (✓ )?Wolf/,

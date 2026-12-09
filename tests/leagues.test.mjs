@@ -107,7 +107,7 @@ dump('profile');
 await go('#player/me'); console.log('my profile:', T('.phead h1')[0], '| rounds:', T('.pstat')[0]);
 await go('#player/u-jo'); console.log('non-friend:', T('main h2')[0]);
 await go('#home'); console.log('leaderboard links:', [...d.querySelectorAll('.lboard a.plink')].map(a => a.getAttribute('href')).join(' '));
-await go('#social'); console.log('friend link:', !!d.querySelector('#friends-card a.plink[href="#player/u-nick"]'), '| view profile:', !!d.querySelector('a[href="#player/me"]'));
+await go('#social'); console.log('friends closed:', !d.querySelector('#friends-card a.plink[href="#player/u-nick"]'), '|', T('#friends-card .fdrop')[0]); await click('[data-act=friendsOpen]'); console.log('friend link:', !!d.querySelector('#friends-card a.plink[href="#player/u-nick"]'), '| view profile:', !!d.querySelector('a[href="#player/me"]'));
 
 // leave / delete
 await go('#leagues/' + L.id); await click('[data-act=lgDelete]'); console.log('delete confirm:', T('.modal')[0]?.slice(0, 60)); await confirmYes();

@@ -328,8 +328,9 @@ function socialCards() {
     ${social.results.length ? `<div class="fsec" id="results"><h3>Search Results</h3><ul class="list">${social.results.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div class="fidx">${st(x.id)}</div></li>`).join('')}</ul></div>` : ''}
     ${social.incoming.length ? `<div class="fsec"><h3>Friend Requests</h3><ul class="list">${social.incoming.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
       <div class="fact"><button class="pri" data-act="frAccept" data-fid="${esc(x.id)}">Accept</button><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Decline</button></div></li>`).join('')}</ul></div>` : ''}
-    <div class="fsec">${social.incoming.length || social.results.length ? '<h3>Your Friends</h3>' : ''}
-      ${social.friends.length ? `<ul class="list">${social.friends.map(friendRow).join('')}</ul>`
+    <div class="fsec">
+      ${social.friends.length ? `<button class="ghead fdrop ${social.friendsOpen ? 'open' : ''}" data-act="friendsOpen" aria-expanded="${!!social.friendsOpen}"><span class="gname"><b>Your Friends</b><small>${social.friends.length} friend${social.friends.length === 1 ? '' : 's'}</small></span><span class="gchev" aria-hidden="true"></span></button>
+        ${social.friendsOpen ? `<ul class="list">${social.friends.map(friendRow).join('')}</ul>` : ''}`
         : `<div class="fempty">No friends yet. ${pf2.username ? 'Tap <b>Invite to Strokes</b> and text the link: anyone who signs up from it is added here.' : 'Add a username in Account, then invite your group.'}</div>`}</div>
     ${(social.suggest || []).filter(x => !(S.hideSuggest || []).includes(x.id)).length ? `<div class="fsec" id="suggest"><h3>People You May Know</h3><ul class="list">${social.suggest.filter(x => !(S.hideSuggest || []).includes(x.id)).map(x => `<li class="frow">${mono(x)}<div class="fname">${esc(x.display_name || 'Golfer')}<small>${x.username ? '@' + esc(x.username) + ' · ' : ''}${esc(x.reason)}</small></div><div></div>
       <div class="fact">${st(x.id)}<button class="linkish" data-act="hideSuggest" data-id="${esc(x.id)}" aria-label="Hide ${esc(x.display_name || 'this suggestion')}">Hide</button></div></li>`).join('')}</ul></div>` : ''}

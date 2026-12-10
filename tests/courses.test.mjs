@@ -10,13 +10,17 @@ const UUID = '153d9fce-cd3e-42a7-bca6-71b41f400dc3', UUID2 = '253d9fce-cd3e-42a7
 const SEARCH = { courses: [{ id: UUID, name: 'Encinitas Ranch Golf Course', city: 'Encinitas', state: 'CA', par: 72, holes: 18, type: 'Public' }, { id: UUID2, name: 'Encinitas Executive', city: 'Encinitas', state: 'CA', par: 54, holes: 18, type: 'Public' }] };
 const COURSE = { id: 'oga-' + UUID, name: 'Encinitas Ranch Golf Course', city: 'Encinitas, CA', holeCount: 18, par: [4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5], si: Array.from({ length: 18 }, (_, i) => i + 1),
   tees: [{ name: 'Blue (M)', rating: 71.4, slope: 128, yards: 6587, holes: Array(18).fill(366) }], info: { phone: '760.944.1936', website: 'https://www.encinitasranchgolf.com/', address: '1275 Quail Gardens Dr, Encinitas, CA 92024, USA', type: 'Public', booking: 'https://book.example/encinitas' } };
-const NEAR = { center: { lat: 33.07, lng: -117.27, label: 'Encinitas, CA' }, courses: [{ name: 'Encinitas Ranch Golf Course', id: UUID, lat: 33.07, lng: -117.28, miles: 1.2, city: 'Encinitas', type: 'Public' }, { name: 'Aviara Golf Club', lat: 33.1, lng: -117.29, miles: 5.4 }] };
-const GREENS = { holes: [{ ref: 1, par: 4, tee: [33, -117], green: [33.003, -117], front: [33.0029, -117], back: [33.0031, -117] }] };
+const NEAR = { center: { lat: 33.07, lng: -117.27, label: 'Encinitas, CA' }, courses: [{ name: 'Encinitas Ranch Golf Course', id: UUID, lat: 33.07, lng: -117.28, miles: 0.6, city: 'Encinitas', type: 'Public' }] };
+// the map, as OpenStreetMap returns it: hole 1 runs north from [33, -117]; its green spans 33.0029–33.0031
+const g = (lat, lon) => ({ lat, lon });
+const OSM_HOLES = { elements: [{ type: 'way', tags: { golf: 'hole', ref: '1', par: '4' }, geometry: [g(33, -117), g(33.002, -117), g(33.003, -117)] },
+  { type: 'way', tags: { golf: 'green' }, geometry: [g(33.0029, -117.0001), g(33.0029, -116.9999), g(33.0031, -116.9999), g(33.0031, -117.0001), g(33.0029, -117.0001)] }] };
+const OSM_COURSES = { elements: [{ type: 'way', center: { lat: 33.1, lon: -117.29 }, tags: { leisure: 'golf_course', name: 'Aviara Golf Club' } }, { type: 'node', lat: 33.05, lon: -117.28, tags: { leisure: 'golf_course', name: 'Pirate Mini Golf', golf: 'miniature' } }] };
 let POS = [33, -117];
 const calls = [], errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/#home', beforeParse(w) {
   w.ResizeObserver = class { observe() {} disconnect() {} }; w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {}; w.CSS = { escape: s => s }; w.open = () => null;
-  w.fetch = async url => { url = String(url); calls.push(url.split('?')[0]); const body = url.startsWith('api/greens') ? GREENS : url.startsWith('api/nearby') ? NEAR : url.startsWith('api/search') ? SEARCH : url.startsWith('api/course') ? COURSE : JSON.parse(courses); return { ok: true, json: async () => body }; };
+  w.fetch = async (url, opt) => { url = String(url); calls.push(url.split('?')[0]); const q = String(opt?.body?.get?.('data') || ''); const body = url.includes('overpass') ? (q.includes('golf_course') ? OSM_COURSES : OSM_HOLES) : url.startsWith('api/nearby') ? NEAR : url.startsWith('api/search') ? SEARCH : url.startsWith('api/course') ? COURSE : JSON.parse(courses); return { ok: true, json: async () => body }; };
   Object.defineProperty(w.navigator, 'geolocation', { value: { getCurrentPosition: (ok) => setTimeout(() => ok({ coords: { latitude: POS[0], longitude: POS[1], accuracy: 5 } }), 5) } });
   w.addEventListener('error', e => errs.push(e.message)); w.console.error = (...a) => errs.push(a.map(x => x?.message || String(x)).join(' ')); } });
 const w = dom.window, d = w.document, T = s => [...d.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim());
@@ -51,7 +55,7 @@ await click('.cacts [data-act=playCourse]', 150); console.log('round course:', w
 console.log('setup step:', T('.wizhead h1')[0]);
 await walkTo(d, w, 'start'); await click('[data-act=startRound]', 200);
 console.log('hole box:', T('.hstat summary')[0], '| gps buttons:', T('.gpsbox button').join(', '));
-await click('[data-act=gpsCheck]', 120); console.log('distance:', T('.gpsnums div').join(' | '));
+await click('[data-act=gpsCheck]', 120); console.log('distance:', T('.gpsnums div').join(' | ')); console.log('map asked from phone:', calls.some(c => c.includes('overpass')));
 await click('[data-act=gpsDrive]', 80); console.log('drive started:', T('.gpsdrive')[0], '| button:', T('[data-act=gpsDrive]')[0]);
 POS = [33.0024, -117]; await click('[data-act=gpsDrive]', 120); console.log('drive:', T('.gpsbox .hint').pop(), '| LD box:', T('.hstat summary')[0]); await click('[data-act=gpsCheck]', 120); dump('gps');
 const meBtn = () => d.querySelector('.hstat [data-act=hsPick]');

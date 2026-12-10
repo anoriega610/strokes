@@ -1,5 +1,5 @@
-// /api/nearby: courses within 30 miles from OpenStreetMap plus OpenGolfAPI ids, closest first; skips mini golf,
-// ranges and anything outside the radius; a town is turned into a location first.
+// /api/nearby: turns a town into a map spot (or a spot into a town) and returns the course database's courses there
+// within 30 miles, closest first. The phone adds OpenStreetMap's courses itself.
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const calls = [];
@@ -17,8 +17,8 @@ globalThis.fetch = async (url, opt) => { url = String(url); calls.push(url.split
 const h = (await import(ROOT + 'api/nearby.js')).default;
 const run = async q => { let out, code; await h({ query: q }, { setHeader() {}, status(c) { code = c; return { json(b) { out = b; } }; } }); return { code, out }; };
 const a = await run({ city: 'Encinitas, CA' });
-console.log('town:', a.code, a.out.center.label, '| courses:', a.out.courses.map(c => `${c.name}${c.id ? '#' + c.id : ''} ${c.miles}`).join(' | '));
-const b = await run({ lat: '33.07', lng: '-117.28' }); console.log('by location:', b.out.courses.length, '| first:', b.out.courses[0].name, '| geocoded:', calls.filter(c => c.includes('geocoding')).length);
+console.log('overpass asked:', calls.some(c => c.includes('overpass')), '| town:', a.code, a.out.center.label, '| courses:', a.out.courses.map(c => `${c.name}${c.id ? '#' + c.id : ''} ${c.miles}`).join(' | '));
+const b = await run({ lat: '33.07', lng: '-117.28' }); console.log('by location:', b.code, b.out.center.lat, b.out.center.lng, '| geocoded:', calls.filter(c => c.includes('geocoding')).length);
 const c = await run({}); console.log('nothing sent:', c.code);
-globalThis.fetch = async () => { throw new Error('down'); }; const e = await run({ lat: '33.07', lng: '-117.28' }); console.log('all sources down:', e.code, e.out.courses.length, '|', e.out.error);
+globalThis.fetch = async () => { throw new Error('down'); }; const e = await run({ lat: '33.07', lng: '-117.28' }); console.log('all sources down:', e.code, e.out.courses.length);
 console.log('ERRORS: []'); process.exit(0);

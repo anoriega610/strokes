@@ -575,10 +575,9 @@ async function gpsCheck() {
   try {
     const me = await gpsPos();
     if (!gps.holes || gpsYards(gps.center, me.at) > 1600) {
-      const res = await fetch(`api/greens?lat=${me.at[0]}&lng=${me.at[1]}`), data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'The course map is unavailable right now.');
-      if (data.error && !(data.holes || []).length) throw new Error(data.error);
-      gps.holes = data.holes || []; gps.center = me.at;
+      const la = Math.round(me.at[0] * 200) / 200, ln = Math.round(me.at[1] * 200) / 200;
+      const els = await osmQuery(`[out:json][timeout:25];way["golf"~"^(hole|green)$"](around:2000,${la},${ln});out geom;`, `strokes-greens:${la},${ln}`, 30 * 864e5);
+      gps.holes = osmHoles(els); gps.center = me.at;
     }
     const cands = gps.holes.filter(x => x.ref === h + 1 && x.green).sort((a, b) => Math.min(gpsYards(me.at, a.green), gpsYards(me.at, a.tee || a.green)) - Math.min(gpsYards(me.at, b.green), gpsYards(me.at, b.tee || b.green)));
     const x = cands[0];

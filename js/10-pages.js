@@ -433,7 +433,17 @@ async function loadNear(sp) {
   disc.near = { key: spotKey(sp), state: 'loading', list: [] };
   try { const qs = sp.city ? 'city=' + encodeURIComponent(sp.city) : `lat=${sp.lat}&lng=${sp.lng}`;
     const res = await fetch('api/nearby?' + qs), data = await res.json(); if (!res.ok) throw new Error(data.error);
-    disc.near = { key: spotKey(sp), state: 'ok', list: data.courses || [], label: data.center?.label || sp.city || '', err: data.error || '' }; }
+    const c = data.center, out = new Map(), mi = (a, b) => gpsYards(a, b) / 1760;
+    const add = x => { if (!x.name || !isFinite(x.lat) || !isFinite(x.lng) || !c) return; const m = mi([c.lat, c.lng], [x.lat, x.lng]); if (m > 30) return;
+      const k = courseKey(x.name), old = out.get(k); if (!old || (!old.id && x.id)) out.set(k, { ...old, ...x, miles: Math.round(m * 10) / 10 }); };
+    (data.courses || []).forEach(add);
+    // every golf course on the map within 30 miles, asked from this phone
+    let mapErr = '';
+    if (c) try { const els = await osmQuery(`[out:json][timeout:25];nwr["leisure"="golf_course"](around:48280,${c.lat},${c.lng});out center tags 300;`, `strokes-near:${c.lat},${c.lng}`, 7 * 864e5);
+      els.forEach(e => { const t = e.tags || {}; if (/miniature|driving_range/.test(t.golf || '') || /mini|putt|driving range|disc golf|foot ?golf/i.test(t.name || '')) return;
+        add({ name: t.name, lat: e.lat ?? e.center?.lat, lng: e.lon ?? e.center?.lon, city: t['addr:city'] || '' }); }); } catch (e) { mapErr = e.message; }
+    const list = [...out.values()].sort((a, b) => a.miles - b.miles).slice(0, 60);
+    disc.near = { key: spotKey(sp), state: 'ok', list, label: c?.label || sp.city || '', err: list.length ? '' : (data.error || mapErr || 'No courses found within 30 miles.') }; }
   catch (e) { disc.near = { key: spotKey(sp), state: 'err', list: [], err: e.message || 'Nearby courses are unavailable right now.' }; }
   if (route() === 'discover') render();
 }

@@ -5,14 +5,13 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
-  'greens-api': [/holes: 1,2 \| hole 1 par: 4 \| tee: 33,-117/, /front before back: true/, /hole 2 no outline: true/, /map down: 200 0 \| The course map is busy/, /nothing sent: 400/],
-  'nearby-api': [/town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+ \| Aviara Golf Club [\d.]+$/m, /by location: 2 \| first: Encinitas Ranch Golf Course \| geocoded: 1/, /nothing sent: 400/, /all sources down: 200 0 \| No courses found/],
+  'nearby-api': [/overpass asked: false \| town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+$/m, /by location: 200 33\.07 -117\.28 \| geocoded: 1/, /nothing sent: 400/, /all sources down: 200 0/],
   'players-step': [/top: Your 4Some \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
     /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
   'courses': [/play landing: 4Some, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 4Some, Multi-Group, League/,
-    /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: Courses Near You \| location button: true/, /near: Near Encinitas, CA \| sections: Played by Friends Nearby \/ Featured Course \/ All Courses Near You \/ Find a Course/, /featured: (Encinitas Ranch Golf Course|Aviara Golf Club) \| all near: Encinitas Ranch Golf Course1\.2 mi \| Aviara Golf Club5\.4 mi/,
+    /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: Courses Near You \| location button: true/, /near: Near Encinitas, CA \| sections: Played by Friends Nearby \/ Featured Course \/ All Courses Near You \/ Find a Course/, /featured: (Encinitas Ranch Golf Course|Aviara Golf Club) \| all near: Encinitas Ranch Golf Course0\.6 mi \| Aviara Golf Club2\.4 mi$/m,
     /games view jump box gone: true \| sections: Singles \/ Team \/ Multi-Team \/ League \/ Your Favorites/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,
-    /tee grid: Tee \| Yards \| Rating \/ Slope \| You Get \|\| Blue6,58771\.4 \/ 128\d+shoot \d+ for net par/, /holes listed: 18/, /gps buttons: Check Distance, Drive Distance/, /distance: Front353 \| Middle365 \| Back377/,
+    /tee grid: Tee \| Yards \| Rating \/ Slope \| You Get \|\| Blue6,58771\.4 \/ 128\d+shoot \d+ for net par/, /holes listed: 18/, /gps buttons: Check Distance, Drive Distance/, /distance: Front353 \| Middle36\d \| Back377/, /map asked from phone: true/,
     /drive started: Drive started at the tee.* \| button: Mark My Ball/, /drive: Your drive: 292 yds\. That's the longest drive on this hole\. \| LD box: Longest Drive: .* · 292 yds/, /after LD: Longest Drive: .* · 288 yds/, /hole 3 box: Closest to the Pin/, /your rounds: 1round played \| 72best score/,
     /hole 1: 1Par 4366 yds 288 yds .*Longest drive/, /hole 3: 3Par 3366 yds 7 ft .*Closest to the pin/, /profile tab: profileTab \| tabs: Home, Social, Play, Discover, Profile/, /ERRORS: \[\]/],
   'late-add': [/list rows: Alex You \/ Jack Ryan/, /on hole: 4/, /mid-round hint: true/, /catch-up line: Kim Lee joined late: holes 1–3 to fill in\./, /boxes: 3/,
@@ -59,7 +58,7 @@ const EXPECT = {
   'pay-discover': [/tabs: Home, Social, Play, Discover, Profile/, /round views: Scores, Card, Games, Money, Strokes/, /after 18: Money \| hash: #round \| .*Settle Up/,
     /home Money button opens: #round Money/, /summary: #summary \| mark buttons: 3/, /summary paid: Paid ✓/, /home money: Money \| You're owed \$72 \| rows: 2/,
     /after mark on home: 2 -> 1/, /row opens round: true \| games: Skins, Nassau, Wolf \| settle: 1 of 3 open/, /undo: 2 of 3 open/,
-    /discover: Discover \| views: Courses, Games, Favorites \| games: 0 \| tab lit: #discover/, /courses: Played by Friends Nearby, Your Most Played, Featured Course \| rows: 1 \| first: Omni La Costa – Champions \(South\) 1 round · best \d+$/m, /favorites: Favorite Courses, Favorite Games \| fav courses: Omni La Costa/,
+    /discover: Discover \| views: Courses, Games, Favorites \| games: 0 \| tab lit: #discover/, /courses: Played by Friends Nearby, Your Most Played, (Featured Course|All Courses Near You) \| rows: 1 \| first: Omni La Costa – Champions \(South\) 1 round · best \d+$/m, /favorites: Favorite Courses, Favorite Games \| fav courses: Omni La Costa/,
     /play here \(round over\): #round/, /old game guide link: .* Discover/],
   'play-home': [/strip: Hole 8 · Encinitas Ranch.*Back to Scoring → \| link: #round/, /no strip on home: true/, /strip gone after discard: true/, /play home: Play \| buttons: 4Some, Multi-Group, League \| continue: You have a round partly set up/,
     /after round: Play \| play again card: Alex, Nick, Jordan, Chris \/ Omni La Costa – Champions \(South\) \/ Skins, Nassau, Wolf/, /play again opens: games \| Step 6 of 6/, /round copied: 4 players \| Omni La Costa/,

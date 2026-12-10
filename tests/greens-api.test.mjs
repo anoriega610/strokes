@@ -9,7 +9,7 @@ const EL = [
   { type: 'way', tags: { golf: 'hole', ref: '2', par: '3' }, geometry: [g(33.0040, -117.0010), g(33.0050, -117.0010)] },
   { type: 'way', tags: { golf: 'hole' }, geometry: [g(33.1, -117.1), g(33.2, -117.2)] }];
 let mode = 'ok';
-globalThis.fetch = async () => mode === 'down' ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ elements: EL }) };
+globalThis.fetch = async () => mode === "down" ? { ok: false, status: 504, text: async () => "<html>busy</html>", json: async () => ({}) } : { ok: true, text: async () => JSON.stringify({ elements: EL }), json: async () => ({ elements: EL }) };
 const mod = await import(ROOT + 'api/greens.js');
 const run = async q => { let out, code; await mod.default({ query: q }, { setHeader() {}, status(c) { code = c; return { json(b) { out = b; } }; } }); return { code, out }; };
 const a = await run({ lat: '33.001', lng: '-117.0' });

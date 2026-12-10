@@ -8,8 +8,9 @@ const timed = (url, opt = {}, ms = 9000) => { const ac = new AbortController(), 
 async function overpass(q, diag) {
   for (const u of OVERPASS) {
     try { const r = await timed(u, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'Strokes golf app (strokes-golf-games.vercel.app)' }, body: 'data=' + encodeURIComponent(q) }, 13000);
-      if (r.ok) { const j = await r.json(); if (Array.isArray(j.elements)) return j; diag.push(new URL(u).host + ': no elements'); }
-      else diag.push(new URL(u).host + ': ' + r.status); } catch (e) { diag.push(new URL(u).host + ': ' + (e.name === 'AbortError' ? 'timed out' : e.message)); }
+      const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (_) {}
+      if (r.ok && j && Array.isArray(j.elements) && !j.remark) return j;
+      diag.push(new URL(u).host + ': ' + r.status + ' ' + String(j?.remark || txt).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)); } catch (e) { diag.push(new URL(u).host + ': ' + (e.name === 'AbortError' ? 'timed out' : e.message)); }
   }
   return null;
 }
@@ -47,7 +48,7 @@ export default async function handler(req, res) {
   const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
   if (!isFinite(lat) || !isFinite(lng)) return res.status(400).json({ error: 'Send a location.' });
   const la = Math.round(lat * 200) / 200, ln = Math.round(lng * 200) / 200;   // ~500 m grid so a whole course shares the cache
-  const q = `[out:json][timeout:25];(way["golf"="hole"](around:2000,${la},${ln});way["golf"="green"](around:2000,${la},${ln}););out body geom;`;
+  const q = `[out:json][timeout:25];way["golf"~"^(hole|green)$"](around:2000,${la},${ln});out geom;`;
   const diag = [], j = await overpass(q, diag);
   if (!j) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ holes: [], error: 'The course map is busy right now. Try again in a minute.', diag }); }
   res.setHeader('Cache-Control', 's-maxage=604800, stale-while-revalidate=2592000');

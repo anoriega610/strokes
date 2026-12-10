@@ -179,7 +179,8 @@ function newDraft() {
 function playAgain() {
   const last = S.lastSetup; if (!last) return;
   stashPlan();
-  const r = S.round = JSON.parse(JSON.stringify(last));
+  (last.guests || []).forEach(g => { if (!P(g.id)) S.players.push(JSON.parse(JSON.stringify(g))); });   // last time's guests, for this round only
+  const r = S.round = JSON.parse(JSON.stringify(last)); delete r.guests;
   r.playing = r.playing.filter(P); if (P(S.meId) && !r.playing.includes(S.meId)) r.playing.unshift(S.meId);
   r.scores = {}; r.playing.forEach(i => r.scores[i] = HOLES.map(() => null));
   r.drafting = true; r.noCourse = !findCourse(r.courseId) && !r.courseName; S.liveSync = null; editing = false;
@@ -388,7 +389,7 @@ function playersList(r) {
   const friendRow = f => `<li class="prow2" data-pname="${esc(String(f.display_name || f.username || '').toLowerCase())}"><label class="ppick"><input type="checkbox" data-friendplay="${esc(f.id)}" ${lock(false)}><span class="mono" aria-hidden="true">${esc((f.display_name || '?')[0].toUpperCase())}</span>
       <span class="pinfo"><b>${esc(f.display_name || f.username || 'Friend')}</b><small>Friend${f.handicap_index != null ? ` · Index ${esc(showIdx(+f.handicap_index))}` : ''}</small></span></label></li>`;
   // Your People: everyone you can add, most-played first
-  const people = [...others.filter(p => !r.playing.includes(p.id)).map(p => ({ k: playedWith(p), name: p.name, html: () => row(p) })),
+  const people = [...others.filter(p => !r.playing.includes(p.id) && !isGuest(p)).map(p => ({ k: playedWith(p), name: p.name, html: () => row(p) })),
     ...newFriends.map(f => ({ k: playedWith({ fid: f.id }), name: f.display_name || '', html: () => friendRow(f) }))]
     .sort((a, b) => b.k - a.k || String(a.name).localeCompare(String(b.name)));
   const groups = !inShared ? (social.groups || []).filter(g => g.mine === 'joined') : [];

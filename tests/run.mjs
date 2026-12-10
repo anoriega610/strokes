@@ -24,7 +24,7 @@ const EXPECT = {
     /drive started: Drive started at the tee.* \| button: Mark My Ball/, /drive: Your drive: 292 yds\. That's the longest drive on this hole\. \| LD box: Longest Drive: .* · 292 yds/, /after LD: Longest Drive: .* · 288 yds/, /hole 3 box: Closest to the Pin/, /your rounds: 1round played \| 72best score/,
     /hole 1: 1Par 4366 yds 288 yds .*Longest drive/, /hole 3: 3Par 3366 yds 7 ft .*Closest to the pin/, /profile tab: profileTab \| tabs: Home, Social, Play, Discover, Profile/, /ERRORS: \[\]/],
   'late-add': [/list rows: Alex You \/ Jack Ryan/, /on hole: 4/, /mid-round hint: true/, /catch-up line: Kim Lee joined late: holes 1–3 to fill in\./, /boxes: 3/,
-    /kim scores: 5,4,-/, /still to fill: Kim Lee joined late: hole 3 to fill in\./, /after par fill: 5,4,\d \| card gone: true/],
+    /kim scores: 5,4,-/, /still to fill: Kim Lee joined late: hole 3 to fill in\./, /after par fill: 5,4,\d \| card gone: true/, /guests gone: true \| your people: Your People/],
   'play-round': [/scorecard rows: 6/, /finish button: true/, /after finish -> hash: #summary/],
   'invite-join': [/jack: You're in ✓/, /nick after signing in: #live \| You're in ✓/, /pat: You're in ✓/, /sam after signup: #live \| You're in ✓/,
     /nick linked to his account: true/, /started on server: true/, /next round playing: Alex \| Jack still saved: false \| Nick still saved: true/],

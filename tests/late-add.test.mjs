@@ -43,5 +43,10 @@ console.log('still to fill:', A.T('.catchup .row span')[0]);
 await A.click('.catchup [data-act=catchUpOpen]', 100); await A.click('[data-act=catchUpPar]', 900);
 console.log('after par fill:', A.local().round.scores[kim.id].slice(0, 3).join(','), '| card gone:', !A.d.querySelector('.catchup'));
 dump(A, 'lateadd');
+// Finish the round: Jack and Kim were guests, so they don't come back as people to add
+for (let h = 3; h < 18; h++) { const g = A.d.querySelector('[data-act=go][data-fill]'); if (g) { g.click(); await wait(60); } }
+A.w.location.hash = '#round'; await wait(150); await A.click('[data-act=finishRound]', 500);
+A.w.location.hash = '#round'; await wait(300); await wait(800);
+console.log('guests gone:', !A.local().players.some(p => /Jack Ryan|Kim Lee/.test(p.name)), '| your people:', A.d.querySelector('[data-act=pDrop][data-k=people]')?.textContent.replace(/\s+/g, ' ').trim());
 console.log('ERRORS:', JSON.stringify(errs));
 process.exit(0);

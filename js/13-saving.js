@@ -253,16 +253,31 @@ function placeNew(id) {
   if (r.teamMode === 'teams') (r.team ||= {})[id] = small(r.teamN || 2, teamOf);
   if (isMulti()) (r.group ||= {})[id] = small(r.groupN || 2, groupOf);
 }
-// After a round ends the next one starts fresh: just you playing, no teams or groups, and people who joined
-// through an invite link as guests are removed (friends and your regular players stay in your list, unchecked)
+// After a round ends the next one starts fresh: just you playing, no teams or groups. Guests (anyone without a
+// Strokes account linked as a friend) disappear once their round is over; only friends stay in your list.
 const isLinkGuest = p => !p.friendId && (p.guest || /^j[0-9a-f]{8}$/.test(p.id));
+const isGuest = p => p && p.id !== S.meId && !p.friendId && !['p2', 'p3', 'p4'].includes(p.id);   // the sample round's three players stay
+// Guests still needed somewhere: the round being set up or played, a scheduled round, or a Ryder Cup in progress
+function guestsInUse() {
+  const keep = new Set(R().playing || []);
+  (S.plans || []).forEach(pl => (pl.round?.playing || pl.playing || []).forEach(i => keep.add(i)));
+  if (S.cup && S.cup.status !== 'done') Object.keys(S.cup.side || {}).forEach(i => keep.add(i));
+  return keep;
+}
+function dropOldGuests() {
+  if (S.sample) return false;
+  const keep = guestsInUse(), before = S.players.length;
+  S.players = S.players.filter(p => !isGuest(p) || keep.has(p.id));
+  return S.players.length !== before;
+}
 function freshAfterRound() {
   const r = R();
-  if (!r.cup && !S.sample && r.playing.length >= 1 && !r.noCourse) S.lastSetup = cleanRound({ noCourse: false, leagueId: r.leagueId || null, format: r.format });   // for Play Again
+  if (!r.cup && !S.sample && r.playing.length >= 1 && !r.noCourse) { S.lastSetup = cleanRound({ noCourse: false, leagueId: r.leagueId || null, format: r.format });   // for Play Again
+    S.lastSetup.guests = JSON.parse(JSON.stringify(S.players.filter(p => isGuest(p) && r.playing.includes(p.id)))); }   // guests come back only with Play Again
   if (!r.cup) { r.noCourse = true; r.drafting = false; }   // the next round starts from Play's start screen with no course picked
   if (r.cup || S.sample) return;
-  S.players = S.players.filter(p => !isLinkGuest(p) || p.id === S.meId);
   r.playing = P(S.meId) ? [S.meId] : r.playing.filter(P).slice(0, 1);
+  dropOldGuests();
   r.team = {}; r.group = {}; r.teamsManual = false; r.joinSeen = []; r.outs = []; r.sched = null; r.planId = null;
   r.games.forEach(g => { g.who = []; });
   Object.keys(r.scores).forEach(i => { if (!r.playing.includes(i)) delete r.scores[i]; });

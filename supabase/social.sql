@@ -1004,3 +1004,102 @@ begin
 end $$;
 revoke execute on function public.round_vote(text, text, text[]) from public;
 grant execute on function public.round_vote(text, text, text[]) to anon, authenticated;
+
+-- 17) Chat (in the iPhone app): league group chats and friend-to-friend messages.
+-- A thread is 'L:<league id>' (joined members) or 'D:<user>:<user>' (two friends, ids sorted).
+-- Apple's rules for people talking to each other: anyone can report a message, block a person, and messages are
+-- filtered for slurs and the worst language before they're saved.
+create table if not exists public.chat_messages (
+  id         uuid primary key default gen_random_uuid(),
+  thread     text not null check (thread ~ '^(L:[0-9a-f-]{36}|D:[0-9a-f-]{36}:[0-9a-f-]{36})$'),
+  sender     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  body       text not null check (length(trim(body)) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_messages_thread on public.chat_messages (thread, created_at desc);
+create table if not exists public.chat_reads (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  thread  text not null,
+  read_at timestamptz not null default now(),
+  primary key (user_id, thread)
+);
+create table if not exists public.chat_blocks (
+  blocker    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  blocked    uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked), check (blocker <> blocked)
+);
+create table if not exists public.chat_reports (
+  id         uuid primary key default gen_random_uuid(),
+  reporter   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  message_id uuid references public.chat_messages (id) on delete set null,
+  sender     uuid, body text, reason text, created_at timestamptz not null default now()
+);
+alter table public.chat_messages enable row level security;
+alter table public.chat_reads enable row level security;
+alter table public.chat_blocks enable row level security;
+alter table public.chat_reports enable row level security;
+
+-- Can the signed-in person read and write this thread?
+create or replace function public.chat_can(t text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when t like 'L:%' then exists (select 1 from public.league_members m where m.league_id::text = substr(t, 3) and m.user_id = auth.uid() and m.status = 'joined')
+    when t like 'D:%' then (split_part(t, ':', 2) = auth.uid()::text or split_part(t, ':', 3) = auth.uid()::text)
+      and public.is_friend((case when split_part(t, ':', 2) = auth.uid()::text then split_part(t, ':', 3) else split_part(t, ':', 2) end)::uuid)
+    else false end
+$$;
+-- Has either person blocked the other (direct messages only)?
+create or replace function public.chat_blocked(t text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select t like 'D:%' and exists (select 1 from public.chat_blocks b where
+    (b.blocker::text = split_part(t, ':', 2) and b.blocked::text = split_part(t, ':', 3)) or (b.blocker::text = split_part(t, ':', 3) and b.blocked::text = split_part(t, ':', 2)))
+$$;
+drop policy if exists "chat read" on public.chat_messages;
+create policy "chat read" on public.chat_messages for select using (public.chat_can(thread)
+  and not exists (select 1 from public.chat_blocks b where b.blocker = auth.uid() and b.blocked = sender));
+drop policy if exists "chat write" on public.chat_messages;
+create policy "chat write" on public.chat_messages for insert with check (sender = auth.uid() and public.chat_can(thread) and not public.chat_blocked(thread));
+drop policy if exists "chat delete own" on public.chat_messages;
+create policy "chat delete own" on public.chat_messages for delete using (sender = auth.uid());
+drop policy if exists "chat reads own" on public.chat_reads;
+create policy "chat reads own" on public.chat_reads for all using (user_id = auth.uid()) with check (user_id = auth.uid() and public.chat_can(thread));
+drop policy if exists "chat blocks own" on public.chat_blocks;
+create policy "chat blocks own" on public.chat_blocks for all using (blocker = auth.uid()) with check (blocker = auth.uid());
+drop policy if exists "chat reports add" on public.chat_reports;
+create policy "chat reports add" on public.chat_reports for insert with check (reporter = auth.uid());
+grant select, insert, delete on public.chat_messages to authenticated;
+grant select, insert, update, delete on public.chat_reads, public.chat_blocks to authenticated;
+grant insert on public.chat_reports to authenticated;
+
+-- Filter: refuse messages with slurs or the harshest language (the list lives in the database, not the app)
+create table if not exists public.chat_banned_words (word text primary key);
+alter table public.chat_banned_words enable row level security;
+create or replace function public.chat_filter() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.chat_banned_words w where lower(new.body) ~ ('(^|[^a-z])' || w.word || '([^a-z]|$)')) then
+    raise exception 'That message has language Strokes doesn''t allow. Please reword it.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists chat_filter on public.chat_messages;
+create trigger chat_filter before insert on public.chat_messages for each row execute function public.chat_filter();
+
+-- One call for the Messages list: every thread you're in, its newest message and how many you haven't read
+create or replace function public.chat_threads() returns table (thread text, last_body text, last_sender uuid, last_at timestamptz, unread int)
+language sql stable security definer set search_path = public as $$
+  with mine as (
+    select 'L:' || m.league_id::text t from public.league_members m where m.user_id = auth.uid() and m.status = 'joined'
+    union select distinct c.thread from public.chat_messages c where c.thread like 'D:%' and (split_part(c.thread, ':', 2) = auth.uid()::text or split_part(c.thread, ':', 3) = auth.uid()::text)
+  )
+  select x.t, l.body, l.sender, l.created_at,
+    (select count(*)::int from public.chat_messages c where c.thread = x.t and c.sender <> auth.uid() and c.created_at > coalesce((select r.read_at from public.chat_reads r where r.user_id = auth.uid() and r.thread = x.t), '-infinity')
+      and not exists (select 1 from public.chat_blocks b where b.blocker = auth.uid() and b.blocked = c.sender))
+  from mine x
+  left join lateral (select c.body, c.sender, c.created_at from public.chat_messages c where c.thread = x.t
+    and not exists (select 1 from public.chat_blocks b where b.blocker = auth.uid() and b.blocked = c.sender) order by c.created_at desc limit 1) l on true
+  where public.chat_can(x.t)
+$$;
+revoke execute on function public.chat_threads() from public, anon;
+grant execute on function public.chat_threads() to authenticated;

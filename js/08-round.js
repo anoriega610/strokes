@@ -17,7 +17,7 @@ function playHome() {
   const lastPlayers = last ? last.playing.filter(P).map(i => P(i).name) : [], lastGames = last ? last.games.filter(g => GAMES[g.type]).map(g => GAMES[g.type].name) : [];
   return `<section class="card wizhead"><h1>Play</h1><p class="hint" style="margin:4px 0 0">How are you playing today?</p></section>
   <section class="card"><div class="modes">
-      <button class="mode" data-act="playMode" data-v="four"><b>4Some</b><span>One group of 2 to 5 players.</span></button>
+      <button class="mode" data-act="playMode" data-v="four"><b>1-5 Players</b><span>One group, or just you. Solo games included.</span></button>
       <button class="mode" data-act="playMode" data-v="multi"><b>Multi-Group</b><span>An outing or trip: 6 to 16 players in 2 to 4 groups.</span></button>
       <button class="mode" data-act="playMode" data-v="league"><b>League</b><span>Season rounds with your regulars and a running leaderboard.</span></button>
     </div>

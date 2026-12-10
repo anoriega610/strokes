@@ -134,6 +134,44 @@ const GAMES = {
         line: money[top[0]] > 0 ? `${c.name(top[0])} up ${usd(money[top[0]])} in settled bets` : 'No bets settled yet: each settles when its 9 (or 18) is done' };
     }
   },
+  // Solo games: personal challenges with no money, so you can play them alone (or each player for themselves)
+  beatidx: {
+    name: 'Beat Your Handicap', stake: 0, unit: 'no money: a personal challenge', min: 1, max: 16, col: 'Net', solo: true,
+    blurb: 'Play against your own handicap. Your net score is measured against par; finish at net par or better and you beat your number.',
+    opts: [],
+    run(c) {
+      const net = zero(c.ids), par = zero(c.ids); let thru = 0;
+      for (const h of HOLES) if (c.done(h)) { thru++; c.ids.forEach(i => { net[i] += c.net(i, h); par[i] += c.r.pars[h]; }); }
+      const d = i => net[i] - par[i], word = i => d(i) === 0 ? 'right on your handicap' : d(i) < 0 ? `${-d(i)} better than your handicap` : `${d(i)} over your handicap`;
+      const top = [...c.ids].sort((a, b) => d(a) - d(b));
+      const line = !thru ? 'Not started' : c.ids.length === 1 ? `${thru === 18 ? (d(top[0]) <= 0 ? 'You beat your number: ' : 'Finished ') : ''}${word(top[0])}${thru < 18 ? ' thru ' + thru : ''}` : `${c.name(top[0])} is ${word(top[0])}${thru < 18 ? ' thru ' + thru : ''}`;
+      return { money: zero(c.ids), log: [], line, rows: top.map(i => ({ id: i, disp: thru ? (d(i) === 0 ? 'E' : d(i) > 0 ? '+' + d(i) : String(d(i))) : '–' })) };
+    }
+  },
+  stbsolo: {
+    name: 'Stableford Target', stake: 0, unit: 'no money: a personal challenge', min: 1, max: 16, col: 'Points', solo: true,
+    blurb: 'Net Stableford against a target: bogey 1, par 2, birdie 3, eagle 4. 36 points means you played to your handicap; beat it and you had a good day.',
+    opts: [],
+    run(c) {
+      const pts = zero(c.ids); let thru = 0;
+      for (const h of HOLES) if (c.done(h)) { thru++; c.ids.forEach(i => pts[i] += Math.max(0, 2 + c.r.pars[h] - c.net(i, h))); }
+      const top = [...c.ids].sort((a, b) => pts[b] - pts[a]), pace = i => pts[i] - 2 * thru;
+      const line = !thru ? 'Not started' : `${c.ids.length === 1 ? 'You have' : c.name(top[0]) + ' has'} ${pts[top[0]]} points${thru < 18 ? ` thru ${thru} (${pace(top[0]) >= 0 ? '+' : ''}${pace(top[0])} vs the 36 pace)` : pts[top[0]] >= 36 ? ', target beaten' : ', short of 36'}`;
+      return { money: zero(c.ids), log: [], line, rows: top.map(i => ({ id: i, disp: thru ? `${pts[i]} (${pace(i) >= 0 ? '+' : ''}${pace(i)})` : '–' })) };
+    }
+  },
+  parhunt: {
+    name: 'Par Hunt', stake: 0, unit: 'no money: a personal challenge', min: 1, max: 16, col: 'Pars', solo: true,
+    blurb: 'Count every par or better (gross) and chase your longest streak. A simple goal for any round, even a quick nine alone.',
+    opts: [],
+    run(c) {
+      const n = zero(c.ids), best = zero(c.ids), cur = zero(c.ids); let thru = 0;
+      for (const h of HOLES) if (c.done(h)) { thru++; c.ids.forEach(i => { if (c.gross(i, h) <= c.r.pars[h]) { n[i]++; cur[i]++; best[i] = Math.max(best[i], cur[i]); } else cur[i] = 0; }); }
+      const top = [...c.ids].sort((a, b) => n[b] - n[a] || best[b] - best[a]);
+      const line = !thru ? 'Not started' : `${c.ids.length === 1 ? 'You have' : c.name(top[0]) + ' has'} ${n[top[0]]} par${n[top[0]] === 1 ? '' : 's'} or better · best streak ${best[top[0]]}`;
+      return { money: zero(c.ids), log: [], line, rows: top.map(i => ({ id: i, disp: thru ? `${n[i]} (streak ${best[i]})` : '–' })) };
+    }
+  },
   stableford: {
     name: 'Stableford', stake: 1, unit: '$ per point difference', min: 2, max: 16, col: 'Points',
     blurb: 'Points instead of strokes: bogey 1, par 2, birdie 3, eagle 4. Each pair settles on the difference in points.',

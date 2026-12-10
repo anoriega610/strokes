@@ -523,11 +523,11 @@ function viewGames(onlyFavs) {
   const sub = { Individual: 'Everyone plays their own ball against the whole group.', 'Head to Head': 'One player against one player.', Team: 'Pick teams on the Singles or Teams step, then choose one of these.' };
   const card = ([k, G], top) => `<article class="gcard" ${top ? '' : `id="game-${k}"`}><div class="ghead"><h3>${esc(G.name)}</h3>${favBtn('favGames', k, G.name)}</div>
     <p>${esc(G.blurb)}</p>
-    <dl class="gfacts"><div><dt>Players</dt><dd>${esc(gamePlayers(G))}</dd></div><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${esc(G.unit)} (default $${G.stake})</dd></div>
+    <dl class="gfacts"><div><dt>Players</dt><dd>${esc(gamePlayers(G))}</dd></div><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${G.solo ? 'None: a personal challenge' : `${esc(G.unit)} (default $${G.stake})`}</dd></div>
       ${G.opts?.length ? `<div><dt>Options</dt><dd>${G.opts.map(o => esc(o.label)).join('; ')}</dd></div>` : ''}</dl></article>`;
   if (onlyFavs) return `<section class="card" id="gk-Favorites"><h2>Favorite Games</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game and it shows here, and first on the Games step when you set up a round.</p>'}</section>`;
-  const sec = { Singles: list.filter(([, G]) => !G.team && !G.teams), Team: list.filter(([, G]) => (G.team || G.teams) && G.teams !== 'any'), 'Multi-Team': list.filter(([, G]) => G.teams === 'any') };
-  const desc = { Singles: 'Every player for themselves: the whole group, or one against one.', Team: 'Two teams, usually 2 v 2 inside a foursome.', 'Multi-Team': '2 to 4 teams of any size, or two teams over several rounds. Great for outings and trips.',
+  const sec = { Solo: list.filter(([, G]) => G.solo), Singles: list.filter(([, G]) => !G.solo && !G.team && !G.teams), Team: list.filter(([, G]) => (G.team || G.teams) && G.teams !== 'any'), 'Multi-Team': list.filter(([, G]) => G.teams === 'any') };
+  const desc = { Solo: 'Personal challenges with no money. Play them alone, or everyone takes one on at once.', Singles: 'Every player for themselves: the whole group, or one against one.', Team: 'Two teams, usually 2 v 2 inside a foursome.', 'Multi-Team': '2 to 4 teams of any size, or two teams over several rounds. Great for outings and trips.',
     League: 'Season-long standings with your regulars. Pick one of these when you start a league on Play → League.' };
   return `${Object.keys(sec).map(t => `<section class="card" id="gk-${t.replace(/\W/g, '')}"><h2>${t}</h2><p class="hint" style="margin:0 0 6px">${desc[t]}</p>${sec[t].map(x => card(x)).join('')}
     ${t === 'Multi-Team' ? `<article class="gcard"><div class="ghead"><h3>Ryder Cup</h3></div>

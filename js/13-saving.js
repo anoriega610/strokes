@@ -258,7 +258,7 @@ function placeNew(id) {
 const isLinkGuest = p => !p.friendId && (p.guest || /^j[0-9a-f]{8}$/.test(p.id));
 function freshAfterRound() {
   const r = R();
-  if (!r.cup && !S.sample && r.playing.length >= 2 && !r.noCourse) S.lastSetup = cleanRound({ noCourse: false, leagueId: r.leagueId || null, format: r.format });   // for Play Again
+  if (!r.cup && !S.sample && r.playing.length >= 1 && !r.noCourse) S.lastSetup = cleanRound({ noCourse: false, leagueId: r.leagueId || null, format: r.format });   // for Play Again
   if (!r.cup) { r.noCourse = true; r.drafting = false; }   // the next round starts from Play's start screen with no course picked
   if (r.cup || S.sample) return;
   S.players = S.players.filter(p => !isLinkGuest(p) || p.id === S.meId);

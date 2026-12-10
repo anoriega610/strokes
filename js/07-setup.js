@@ -129,7 +129,7 @@ const stepSub = k => ({ when: 'Enter the tee time you booked. Next you pick the 
 function stepBlock(k, c) {
   if (k === 'course') return R().noCourse ? 'Pick a course to continue.' : !R().courseId && !String(R().courseName || '').trim() ? 'Give the course a name.' : '';
   if (k === 'when') return !R().sched?.date || !R().sched?.time ? 'Pick a date and tee time.' : '';
-  if (k === 'players') return c.ids.length < 2 ? 'Add at least 2 players.' : c.ids.some(i => !String(P(i)?.name || '').trim()) ? 'Give every player a name.' : '';
+  if (k === 'players') return c.ids.length < 1 ? 'Add at least 1 player.' : c.ids.some(i => !String(P(i)?.name || '').trim()) ? 'Give every player a name.' : '';
   if (k === 'teams' && R().teamMode === 'teams' && c.ids.some(i => !teamOf(i))) return 'Put every player on a team.';
   if (k === 'cup' && S.cup && [1, 2].some(t => !cupPlayers().some(i => cupSideOf(i, t)))) return 'Each team needs at least one player.';
   return '';
@@ -391,7 +391,7 @@ function playersList(r) {
   const drop = (key, title, count, body) => `<div class="pdrop ${pUI[key] ? 'open' : ''}"><button type="button" class="ghead" data-act="pDrop" data-k="${key}" aria-expanded="${!!pUI[key]}"><span class="gname"><b>${title}</b><small>${count}</small></span><span class="gchev" aria-hidden="true"></span></button>${pUI[key] ? body : ''}</div>`;
   const slots = !multi ? Math.max(0, cap - n) : 0;
   return `<section class="card">
-    <div class="row"><h2 style="margin:0">${multi ? 'Your Players' : 'Your 4Some'}</h2><span class="chip end ${full ? 'good' : ''}">${n} of ${cap}${full ? ' · Full' : ''}</span></div>
+    <div class="row"><h2 style="margin:0">${multi ? 'Your Players' : n === 1 ? 'Just You' : 'Your Group'}</h2><span class="chip end ${full ? 'good' : ''}">${n} of ${cap}${full ? ' · Full' : ''}</span></div>
     ${mid ? '<p class="hint" style="margin:4px 0 0">Adding someone mid-round? Tick them, then fill in the holes they missed on the scorecard.</p>' : ''}
     <ul class="plist">
       ${me ? `<li class="prow2 on me"><label class="ppick"><input type="checkbox" data-play="${me.id}" ${r.playing.includes(me.id) ? 'checked' : ''} ${lock(r.playing.includes(me.id))}><span class="mono" aria-hidden="true">${esc((pf.name || me.name || '?')[0].toUpperCase())}</span>

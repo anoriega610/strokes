@@ -11,7 +11,7 @@ function joinCardHtml() {
     ${when ? calLinks(live.code, sc, course) : ''}</section>${voteCard(st, done)}<section class="card">${getAppCard()}</section>`;
   if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got It</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join After All</button></p></section>`;
   if (live.data.status !== 'live') return '';
-  const spots = (st.players || []).filter(p => !p.friendId && p.id !== st.hostId), started = !!st.round?.started;
+  const spots = (st.players || []).filter(p => !p.friendId && p.id !== st.hostId && !p.open && p.name), started = !!st.round?.started;
   if (live.claim === undefined && spots.length && started) live.claim = null;
   const pick = spots.length ? `<fieldset class="claimset"><legend>${started ? 'The round already started. Which spot is yours?' : 'Already on the card?'}</legend>
     ${spots.map(p => `<label class="claimopt ${live.claim === p.id ? 'on' : ''}"><input type="radio" name="jnClaim" value="${esc(p.id)}" ${live.claim === p.id ? 'checked' : ''}> I'm <b>${esc(p.name)}</b>${(st.round?.scores?.[p.id] || []).some(x => x != null) ? ` <small>${(st.round.scores[p.id] || []).filter(x => x != null).length} holes scored, kept for you</small>` : ''}</label>`).join('')}
@@ -66,11 +66,24 @@ function getAppCard() {
   return `<div class="getapp"><b>Get the app</b><p class="hint" style="margin:2px 0 6px">Strokes opens like an app from your home screen, scorecard and all.${cloud.user ? '' : ' Make a free account first so the round comes with you.'}</p>${how}
     ${cloud.user ? '' : '<button class="linkish" data-act="joinWithAccount" data-m="signup" style="margin-top:6px">Create a Free Account</button>'}</div>`;
 }
+// Someone new fills the next open spot the host left (if any): the spot nobody has claimed yet
+function openSpotFor(st, skip = []) {
+  const taken = new Set((st.joins || []).map(j => j.claims).filter(Boolean));
+  return (st.players || []).find(p => p.open && !p.name && !taken.has(p.id) && !skip.includes(p.id))?.id || null;
+}
+async function addMe(args) {
+  const st = live.data?.state || {}; let claim = live.claim || openSpotFor(st), tried = [];
+  for (;;) {
+    const res = await cloud.sb.rpc('round_add_player', { ...args, code: live.code, pclaim: claim });
+    if (!res.error || live.claim || !claim || !/taken|took/i.test(res.error.message || '')) return res;
+    tried.push(claim); claim = openSpotFor(st, tried);   // someone grabbed that spot a moment ago: try the next, or join as new
+  }
+}
 // Join from your own profile (signed in)
 async function joinAsMe() {
   const pf = prof(), name = pf.name || cloud.user?.user_metadata?.name || (cloud.user?.email || '').split('@')[0] || 'Player';
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '', pghin: pf.ghin || '', pclaim: live.claim || null });
+  const { data, error } = await addMe({ pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '', pghin: pf.ghin || '' });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); store.set('strokes-out-' + live.code, null); ping(live.id); render();
@@ -89,7 +102,7 @@ async function joinPlay() {
   if (!first || !last) { live.joinErr = 'Add your first and last name so everyone knows who\'s who.'; return render(); }
   if (raw && !Number.isFinite(index)) { live.joinErr = 'Handicap index should be a number, like 14.2 (or +2.1).'; return render(); }
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo, pghin: ghin, pclaim: live.claim || null });
+  const { data, error } = await addMe({ pname: name, pindex: index, pvenmo: venmo, pghin: ghin });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); ping(live.id); render();

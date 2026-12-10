@@ -25,7 +25,7 @@ const A = device('alex'); await wait(120); await signIn(A, 'alex@example.com');
 // Alex and Jack start, play 3 holes, then Kim joins on hole 4. Her missed holes get filled in from the scorecard.
 A.w.location.hash = '#round'; await wait(100); await walkTo(A.d, A.w, 'players');
 const addNamed = async nm => { await A.click('[data-act=addPlayer]', 100); const i = [...A.d.querySelectorAll('input[data-k=name]')].find(x => !x.value);
-  i.value = nm; i.dispatchEvent(new A.w.Event('change', { bubbles: true })); await wait(80); await A.click('[data-act=pEdit][aria-expanded=true]', 60); };
+  i.value = nm; i.dispatchEvent(new A.w.Event('change', { bubbles: true })); await wait(80); };
 await addNamed('Jack Ryan');
 console.log('list rows:', A.T('.plist .prow2 .pinfo b').join(' / '), '| blocked:', A.T('.stepblock').join(''));
 await walkTo(A.d, A.w, 'start'); await A.click('[data-act=startRound]', 300);

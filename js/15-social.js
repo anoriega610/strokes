@@ -43,7 +43,7 @@ function liveState() {
   const r = R();
   r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null));   // the server only takes scores for players it has a row for
   return { v: 2, host: prof().name || P(S.meId)?.name || 'Host', hostId: S.meId,
-    players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId }) => ({ id, name, index, venmo, friendId })),
+    players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId, open }) => ({ id, name, index, venmo, friendId, open: open && !name ? true : undefined })),
     round: JSON.parse(JSON.stringify(r)) };
 }
 let liveCreating = null;
@@ -281,7 +281,7 @@ async function pullHostRound() {
     r.joinSeen.push(j.id);
     const standIn = j.claims && S.players.find(p => p.id === j.claims && !p.friendId && p.id !== S.meId);
     if (standIn) {   // they took over a stand-in: keep the spot and its scores, use their details
-      Object.assign(standIn, { name: j.name || standIn.name, index: j.index ?? standIn.index, venmo: j.venmo || standIn.venmo, ghin: j.ghin || standIn.ghin, friendId: j.friendId || undefined, guest: !j.friendId || undefined });
+      Object.assign(standIn, { name: j.name || standIn.name, index: j.index ?? standIn.index, venmo: j.venmo || standIn.venmo, ghin: j.ghin || standIn.ghin, friendId: j.friendId || undefined, guest: !j.friendId || undefined, joined: true }); delete standIn.open;
       if (!r.playing.includes(standIn.id)) { r.playing.push(standIn.id); r.scores[standIn.id] ||= HOLES.map(() => null); }
       continue;
     }

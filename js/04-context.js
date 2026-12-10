@@ -14,7 +14,7 @@ function makeCtx() {
   const hcp = {}; ids.forEach(i => hcp[i] = r.offLow ? ph[i] - low : ph[i]);
   return {
     r, ids, ph, hcp, gross,
-    name: id => (r.alias || {})[id] || P(id)?.name || '?',
+    name: id => (r.alias || {})[id] || P(id)?.name || (P(id)?.open ? 'Open Spot' : '?'),
     done: h => ids.length > 0 && ids.every(i => gross(i, h) != null),
     net: (i, h) => gross(i, h) - strokesOn(hcp[i], r.si[h]),
   };

@@ -5,11 +5,13 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
+  'open-spots': [/open spots: 2 \| count: 3 of 5 \| blocked: no \| placeholder: Open spot · type a name/, /gina sees claim list: 0/, /gina: You're in/,
+    /host list: Alex You \/ Gina Lopez \| joined chip: true/, /still typing: 1 Ki \| focused: true/, /server claim: Gina Lopez>spot/, /after start: Alex, Gina Lopez$/m, /ERRORS: \[\]/],
   'solo': [/first option: 1-5 Players \| One group, or just you/, /players: Just You \| 1 of 5 \| blocked: no/, /solo games offered: 3 \| skins offered: false \| skins under other games: true/,
     /live: Beat Your Handicap: .* thru 9 \| Stableford Target: You have \d+ points thru 9 .* \| Par Hunt: You have \d+ pars? or better · best streak \d+/, /discover sections: Solo \/ Singles \/ Team \/ Multi-Team \/ League \/ Your Favorites \| solo money: MoneyNone: a personal challenge/, /ERRORS: \[\]/],
   'nearby-api': [/overpass asked: false \| town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+$/m, /by location: 200 33\.07 -117\.28 \| geocoded: 1/, /nothing sent: 400/, /all sources down: 200 0/],
-  'players-step': [/top: Just You \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
-    /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
+  'players-step': [/top: Just You \| 1 of 5 \| room: Room for 4 more \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
+    /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| room: none \| open spot rows: 1/, /ERRORS: \[\]/],
   'courses': [/play landing: 1-5 Players, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 1-5 Players, Multi-Group, League/,
     /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: Courses Near You \| location button: true/, /near: Near Encinitas, CA \| sections: Played by Friends Nearby \/ Featured Course \/ All Courses Near You \/ Find a Course/, /featured: (Encinitas Ranch Golf Course|Aviara Golf Club) \| all near: Encinitas Ranch Golf Course0\.6 mi \| Aviara Golf Club2\.4 mi$/m,
     /games view jump box gone: true \| sections: Solo \/ Singles \/ Team \/ Multi-Team \/ League \/ Your Favorites/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,

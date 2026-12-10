@@ -76,7 +76,7 @@ function viewSetup() {
   const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'how', block = stepBlock(step, c);
   const head = `<section class="card wizhead"><div class="row" style="align-items:center"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span><a class="btn ghost end small" href="#discover" data-act="discShow" data-v="games">Game Guide</a>${!isStarted() && (R().drafting || R().sched) ? '<button class="ghost small" data-act="playCancel">Close</button>' : ''}</div>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
-  const body = { when: whenCard, invite: inviteStepCard, how: howCard, players: () => (roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : '') + inviteCard() + playersCard, tees: () => teesCard(c), teams: () => teamsCard(c), games: () => (R().sched ? voteResultCard(R()) : '') + gamesCard(c) + strokesView(c, true),
+  const body = { when: whenCard, invite: inviteStepCard, how: howCard, players: () => (roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : '') + playersCard.replace('<!--invite-->', inviteCard()), tees: () => teesCard(c), teams: () => teamsCard(c), games: () => (R().sched ? voteResultCard(R()) : '') + gamesCard(c) + strokesView(c, true),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
   const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev}">← Back</button>` : ''}
     ${next && !pick ? `<button class="pri end" data-act="step" data-s="${next}" ${block ? 'disabled' : ''}>Next →</button>` : ''}</div>
@@ -129,7 +129,7 @@ const stepSub = k => ({ when: 'Enter the tee time you booked. Next you pick the 
 function stepBlock(k, c) {
   if (k === 'course') return R().noCourse ? 'Pick a course to continue.' : !R().courseId && !String(R().courseName || '').trim() ? 'Give the course a name.' : '';
   if (k === 'when') return !R().sched?.date || !R().sched?.time ? 'Pick a date and tee time.' : '';
-  if (k === 'players') return c.ids.length < 1 ? 'Add at least 1 player.' : c.ids.some(i => !String(P(i)?.name || '').trim()) ? 'Give every player a name.' : '';
+  if (k === 'players') return c.ids.length < 1 ? 'Add at least 1 player.' : c.ids.some(i => !P(i)?.open && !String(P(i)?.name || '').trim()) ? 'Give every player a name.' : '';
   if (k === 'teams' && R().teamMode === 'teams' && c.ids.some(i => !teamOf(i))) return 'Put every player on a team.';
   if (k === 'cup' && S.cup && [1, 2].some(t => !cupPlayers().some(i => cupSideOf(i, t)))) return 'Each team needs at least one player.';
   return '';
@@ -364,16 +364,20 @@ function playersList(r) {
   const others = S.players.filter(p => p.id !== S.meId);
   const picked = others.filter(p => r.playing.includes(p.id));
   const newFriends = cloud.user && !inShared ? social.friends.filter(f => !savedFriendIds.has(f.id)) : [];
-  const sub = (p, on) => [p.friendId ? (fr(p.friendId) ? 'Friend' : 'Linked account') : on ? '<span class="chip">Stand-in</span>' : 'Guest', `Index ${esc(showIdx(p.index))}`, p.venmo ? 'Venmo @' + esc(p.venmo) : ''].filter(Boolean).join(' · ');
+  const sub = (p, on) => [p.friendId ? (fr(p.friendId) ? 'Friend' : 'Linked account') : p.joined ? '<span class="chip good">Joined with your link</span>' : on ? '<span class="chip">Stand-in</span>' : 'Guest', `Index ${esc(showIdx(p.index))}`, p.venmo ? 'Venmo @' + esc(p.venmo) : ''].filter(Boolean).join(' · ');
   const missed = p => mid && r.playing.includes(p.id) ? HOLES.filter(h => h < r.hole && (r.scores[p.id] || [])[h] == null).length : 0;
   const lock = on => !on && full ? 'disabled' : '';
-  const row = p => { const on = r.playing.includes(p.id), open = pEdit === p.id;
+  const openRow = p => `<li class="prow2 pspot on"><label class="ppick" for="pn-${p.id}"><span class="mono" aria-hidden="true">+</span>
+      <span class="pinfo"><input id="pn-${p.id}" data-p="${p.id}" data-k="name" class="spotname" placeholder="Open spot · type a name" aria-label="Name for this open spot" autocomplete="off">
+      <small>Whoever joins with your invite link takes this spot</small></span></label>
+      <button class="linkish" data-act="delPlayer" data-id="${p.id}" aria-label="Remove this open spot">Remove</button></li>`;
+  const row = p => { if (p.open && !p.name) return openRow(p); const on = r.playing.includes(p.id), open = pEdit === p.id;
     return `<li class="prow2 ${on ? 'on' : ''}" data-pname="${esc(String(p.name || '').toLowerCase())}">
       <label class="ppick"><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} ${lock(on)}><span class="mono" aria-hidden="true">${esc((p.name || '?')[0].toUpperCase())}</span>
         <span class="pinfo"><b>${esc(p.name || 'New guest')}</b><small>${sub(p, on)}${missed(p) ? ` · <b class="warn-t">${missed(p)} hole${missed(p) === 1 ? '' : 's'} to fill in</b>` : ''}</small></span></label>
       ${on ? `<button class="linkish" data-act="pEdit" data-id="${p.id}" aria-expanded="${open}">${open ? 'Done' : 'Edit'}</button>` : ''}
       ${on && p.friendId ? `<label class="chk editchk"><input type="checkbox" data-editor="${p.id}" ${(r.editors || []).includes(p.id) ? 'checked' : ''}> Allowed to edit scores</label>`
-        : on ? '<span class="editchk muted">Can edit scores once they take this spot with your invite link</span>' : ''}
+        : on && !p.joined ? '<span class="editchk muted">Can edit scores once they take this spot with your invite link</span>' : ''}
       ${on && open ? `<div class="pedit grid2">
         <label class="f">Name<input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="First and last name"></label>
         <label class="f">Handicap index<input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}"></label>
@@ -397,12 +401,13 @@ function playersList(r) {
       ${me ? `<li class="prow2 on me"><label class="ppick"><input type="checkbox" data-play="${me.id}" ${r.playing.includes(me.id) ? 'checked' : ''} ${lock(r.playing.includes(me.id))}><span class="mono" aria-hidden="true">${esc((pf.name || me.name || '?')[0].toUpperCase())}</span>
         <span class="pinfo"><b>${esc(pf.name || me.name)} <span class="chip good">You</span></b><small>Index ${esc(showIdx(pf.index ?? me.index))}${pf.venmo ? ' · Venmo @' + esc(pf.venmo) : ''}</small></span></label><a class="linkish" href="#account">Edit</a></li>` : ''}
       ${picked.map(row).join('')}
-      ${Array.from({ length: slots }, () => '<li class="pslot" aria-hidden="true">Open spot</li>').join('')}
+      ${slots ? `<li class="pslot">Room for ${slots} more</li>` : ''}
     </ul>
     <div class="row" style="margin-top:12px"><button data-act="addPlayer" ${full ? 'disabled title="Every spot is filled"' : ''}>+ Add Guest</button>${full ? `<span class="hint" style="margin:0">All ${cap} spots are filled. Untick someone to swap them out.</span>` : ''}</div>
-    <p class="hint">A guest is anyone without the app yet. If they open your invite link, they take over that spot, scores and all.</p>
+    <p class="hint">Add Guest makes an open spot. Type a name, or leave it open: when someone opens your invite link they fill the next open spot, and you'll see them appear here. Open spots nobody fills are left out when you start.</p>
     ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
   </section>
+  <!--invite-->
   <section class="card pcard">
     ${drop('people', 'Your People', people.length ? `${people.length} to choose from · most played first` : 'No one yet', `
       <input id="peopleQ" type="search" class="psearch" placeholder="Search your people" value="${esc(pUI.q)}" aria-label="Search your people" autocomplete="off">

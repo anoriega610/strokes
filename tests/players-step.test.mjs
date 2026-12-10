@@ -15,7 +15,7 @@ const click = async (sel, ms = 60) => { const el = d.querySelector(sel); if (!el
 const tick = async el => { el.checked = true; el.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(60); };
 await wait(200);
 await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('#tabs a.playtab', 100); await click('[data-act=playMode][data-v=four]', 100);
-console.log('top:', T('main .card h2')[0], '|', T('main .card .chip.end')[0], '| open spots:', d.querySelectorAll('.pslot').length, '| guest button:', T('[data-act=addPlayer]')[0]);
+console.log('top:', T('main .card h2')[0], '|', T('main .card .chip.end')[0], '| room:', T('.pslot')[0], '| guest button:', T('[data-act=addPlayer]')[0]);
 console.log('people closed:', !d.querySelector('#peopleQ'), '|', T('[data-act=pDrop][data-k=people]')[0]);
 await openPlayers(d);
 const order = T('#peopleList .pinfo b'); console.log('people order:', order.join(' / '));
@@ -24,7 +24,7 @@ console.log('search shows:', [...d.querySelectorAll('#peopleList > li')].filter(
 q.value = 'zzzz'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await wait(30); console.log('no match note:', !d.querySelector('#peopleNone').hidden);
 q.value = ''; q.dispatchEvent(new w.Event('input', { bubbles: true })); await wait(30);
 for (let k = 0; k < 4; k++) { const c = d.querySelector('#peopleList [data-play]:not(:checked)'); if (!c) break; await tick(c); await openPlayers(d); }
-await click('[data-act=addPlayer]', 100); console.log('after adds + guest:', T('main .card .chip.end')[0], '| guest disabled:', d.querySelector('[data-act=addPlayer]').disabled, '| locked rows:', d.querySelectorAll('#peopleList input:disabled').length, '| open spots:', d.querySelectorAll('.pslot').length);
+await click('[data-act=addPlayer]', 100); console.log('after adds + guest:', T('main .card .chip.end')[0], '| guest disabled:', d.querySelector('[data-act=addPlayer]').disabled, '| locked rows:', d.querySelectorAll('#peopleList input:disabled').length, '| room:', T('.pslot')[0] || 'none', '| open spot rows:', d.querySelectorAll('.pspot').length);
 dump('players_full'); await click('[data-act=pDrop][data-k=people]'); await click('[data-act=pDrop][data-k=people]');
 console.log('ERRORS:', JSON.stringify(errs));
 process.exit(0);

@@ -39,6 +39,7 @@ function onChange(e) {
   else if (d.p) { const p = P(d.p);
     if (d.k === 'index') { const n = parseFloat(String(v).replace('+', '')); p.index = isNaN(n) ? 0 : Math.min(54, String(v).trim().startsWith('+') ? -Math.abs(n) : n); }
     else if (d.k === 'venmo') p.venmo = String(v).replace(/^@/, '').replace(/\s/g, '');
+    else if (p.open) { p.name = cleanName(String(v)); if (p.name) delete p.open; }
     else p.name = String(v).trim() || 'Player'; }
   else if (d.g) { const g = r.games.find(x => x.id === d.g);
     if (d.k === 'stake') g.stake = Math.max(0, +v || 0); else g.opts[d.k.slice(4)] = v; }
@@ -194,7 +195,7 @@ function onClick(e) {
     return socialAction('remove', d.fid); }
   if (d.act === 'install') { installPrompt?.prompt(); installPrompt?.userChoice.finally(() => { installPrompt = null; render(); }); return; }
   switch (d.act) {
-    case 'addPlayer': { if (r.playing.length >= playerCap()) return; const id = uid(); S.players.push({ id, name: '', index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); pEdit = id; render(); setTimeout(() => $('#pn-' + id)?.focus(), 30); return; }
+    case 'addPlayer': { if (r.playing.length >= playerCap()) return; const id = uid(); S.players.push({ id, name: '', index: 18, venmo: '', open: true }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); break; }
     case 'catchUpOpen': catchUpOpen = d.p; render(); return;
     case 'catchUpClose': catchUpOpen = null; render(); return;
     case 'catchUpSave': case 'catchUpPar': { const a = r.scores[d.p] ||= HOLES.map(() => null);
@@ -339,7 +340,7 @@ function onClick(e) {
       finishRoundNow(); break;
     case 'startRound':
       if (r.planId) { S.plans = plans().filter(x => x.id !== r.planId); r.planId = null; }   // a scheduled round becomes today's round
-      r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
+      dropOpenSpots(r); r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
     case 'editSetup': editing = true; setupStep = 'players'; window.scrollTo(0, 0); render(); return;
     case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
     case 'rmode': roundMode = d.m; render(); return;
@@ -407,6 +408,12 @@ document.addEventListener('submit', e => {
 let lastRoute = '';
 // Visiting #sentry-test sends one deliberate error, to check error reports reach Sentry
 function sentryTest() { if (location.hash === '#sentry-test') { location.hash = '#home'; setTimeout(() => { throw new Error('Strokes test error: Sentry is connected'); }, 1500); } }
+// Open spots nobody filled are left out when the round starts (anyone can still join mid-round with the link)
+function dropOpenSpots(r) {
+  const gone = r.playing.filter(i => { const p = P(i); return p?.open && !String(p.name || '').trim(); }); if (!gone.length) return;
+  S.players = S.players.filter(p => !gone.includes(p.id)); r.playing = r.playing.filter(i => !gone.includes(i));
+  gone.forEach(i => { delete r.scores[i]; if (r.team) delete r.team[i]; if (r.group) delete r.group[i]; }); r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => !gone.includes(i)); });
+}
 // Tapping the Play tab always opens the 4Some / Multi-Group / League page (a setup in progress waits behind Continue Setup)
 function toPlayLanding() { if (!S || isStarted() || editing) return; const r = R(); if (r.event === 'cup' && S.cup && S.cup.status !== 'done') return;
   if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; } else r.drafting = false; setupStep = 'players'; }

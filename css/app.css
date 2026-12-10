@@ -424,3 +424,12 @@ details ul{font-size:14px;padding-left:18px}
 .tgrid thead th{font-size:12px;color:var(--mute);font-weight:700}.tgrid td b{font-size:17px;font-variant-numeric:tabular-nums}.tgrid td small{display:block;color:var(--mute);font-size:11px}
 .pspot .mono{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}.pspot .spotname{width:100%;font-weight:600}.pspot .pinfo{flex:1}
 .prow2 .ppick input.spotname{width:100%;height:auto;min-height:40px;accent-color:auto}
+/* Chat */
+.chatrow{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);padding:8px 0}.chatrow .pinfo{flex:1;min-width:0;display:flex;flex-direction:column}
+.chatrow small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatdot{min-width:22px;height:22px;border-radius:11px;background:var(--green);color:var(--on-green);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.chatmsgs{max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0 8px}
+.msg{max-width:80%;align-self:flex-start;background:var(--bg);border-radius:16px 16px 16px 4px;padding:8px 12px}.msg.mine{align-self:flex-end;background:var(--green);color:var(--on-green);border-radius:16px 16px 4px 16px}
+.msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.msg .msender{display:block;font-weight:700;font-size:12px;color:var(--mute)}.msg .meta{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.msg.mine .meta{text-align:right}.msg .linkish{font-size:11px;padding:0;min-height:0}.chatday{text-align:center;font-size:12px;color:var(--mute);margin:8px 0 2px}
+.chatform{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:10px}.chatform textarea{font:inherit;flex:1;resize:none;min-height:44px;max-height:140px;border-radius:22px;padding:10px 14px}

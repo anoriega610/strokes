@@ -1,7 +1,7 @@
 // Walk the Play setup to a step by answering each screen with the usual choice
-// (Start a Round from Play's start screen, Foursome or Multi-group for 6+, the first course, default
-// tees and teams). Tests share it so the step order can change without editing every test.
-const TITLES = { players: /Who's Playing/i, how: /How Are You Playing/i, course: /Where Are You Playing/i,
+// (Add Players, then 1-5 People or Multi-Group for 6+, then One Round, the first course, default tees and teams).
+// Tests share it so the step order can change without editing every test.
+const TITLES = { players: /Add Players/i, size: /One Group or Several/i, event: /One Round or Several/i, course: /Where Are You Playing/i,
   tees: /Pick Everyone's Tees/i, teams: /Singles or Teams/i, games: /Pick Your Games/i, cup: /Ryder Cup/i, pairings: /Groups|Pairings/i, when: /Tee Time/i, invite: /Invite Your Group/i };
 export const stepOf = d => { const h = d.querySelector('.wizhead h1')?.textContent || ''; return Object.keys(TITLES).find(k => TITLES[k].test(h)) || (/^Play$/.test(h.trim()) ? 'home' : null); };
 export async function walkTo(d, w, target, opts = {}) {
@@ -9,14 +9,10 @@ export async function walkTo(d, w, target, opts = {}) {
   for (let n = 0; n < 14; n++) {
     const cur = stepOf(d);
     if (process.env.WALK_DEBUG) console.log('walk at', cur);
-    if (cur === target || (target === 'start' && (d.querySelector('[data-act=startRound]') || (!['how', 'home'].includes(cur) && !d.querySelector('.stepnav .pri'))))) return cur;   // 'start' = the last step
-    if (cur === 'home') await tap(!opts.fresh && d.querySelector('[data-act=playContinue]') ? '[data-act=playContinue]' : `[data-act=playMode][data-v=${opts.mode || 'four'}]`);   // keep the players already picked
-    else if (cur === 'how') {
-      if (opts.league) await tap(`[data-act=pickHow][data-v=league][data-league="${opts.league}"]`);
-      else if (opts.event === 'cup') await tap('[data-act=pickHow][data-v=cup]');
-      else { const want = opts.format || 'four', el = d.querySelector(`[data-act=pickHow][data-v=${want}]`);
-        await tap(`[data-act=pickHow][data-v=${el && !el.disabled ? want : want === 'four' ? 'multi' : 'four'}]`); }   // 6+ players can't be one group
-    }
+    if (cur === target || (target === 'start' && (d.querySelector('[data-act=startRound]') || (!['size', 'event'].includes(cur) && !d.querySelector('.stepnav .pri'))))) return cur;   // 'start' = the last step
+    if (cur === 'size') { const want = opts.format || opts.mode || 'four', el = d.querySelector(`[data-act=pickSize][data-v=${want}]`);
+      await tap(`[data-act=pickSize][data-v=${el && !el.disabled ? want : want === 'four' ? 'multi' : 'four'}]`); }   // 6+ players can't be one group
+    else if (cur === 'event') await tap(`[data-act=pickEvent][data-e=${opts.event === 'cup' ? 'cup' : 'single'}]`);
     else if (cur === 'course') {
       const sel = d.querySelector('#coursePick');
       if (sel && (sel.value === '__none' || sel.value === '' || opts.repick)) { sel.value = [...sel.options].find(o => o.value && o.value !== '__none').value; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(100); }

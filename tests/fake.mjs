@@ -1,6 +1,6 @@
 // In-memory stand-in for Supabase, with the same privacy rules and notification triggers as social.sql
 export function makeServer(){
-  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[], leagues:[], league_members:[], league_scores:[], pay_reminders:[], pay_marks:[]};
+  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[], leagues:[], league_members:[], league_scores:[], pay_reminders:[], pay_marks:[], chat_messages:[], chat_reads:[], chat_blocks:[], chat_reports:[], chat_banned_words:['badword']};
   let n=0; const id=()=> 'id'+(++n)+'-0000-0000-0000-000000000000'.slice(0,0);
   const friends=(a,b)=> a===b || db.friendships.some(f=>f.status==='accepted'&&((f.requester===a&&f.addressee===b)||(f.addressee===a&&f.requester===b)));
   const pname=u=>db.profiles.find(p=>p.id===u)?.display_name||'';
@@ -8,18 +8,22 @@ export function makeServer(){
   const pgNote=row=>{ db.notifications.push(row); setTimeout(()=>pg('notifications','INSERT',row),0); };
   const inGroup=(g,u)=>db.group_members.some(m=>m.group_id===g&&m.user_id===u&&m.status==='joined');
   const inLeague=(l,u)=>db.league_members.some(m=>m.league_id===l&&m.user_id===u&&m.status==='joined'), lOwner=(l,u)=>db.leagues.some(x=>x.id===l&&x.owner===u);
+  const chatCan=(t,u)=> t.startsWith('L:') ? inLeague(t.slice(2),u) : t.startsWith('D:') ? (()=>{ const [,a,b]=t.split(':'); return (a===u||b===u) && friends(a,b); })() : false;
+  const chatBlocked=t=>{ if(!t.startsWith('D:')) return false; const [,a,b]=t.split(':'); return db.chat_blocks.some(x=>(x.blocker===a&&x.blocked===b)||(x.blocker===b&&x.blocked===a)); };
   const mates=(a,b)=>db.group_members.some(x=>x.user_id===a&&x.status==='joined'&&db.group_members.some(y=>y.group_id===x.group_id&&y.user_id===b));
   const visible={
     user_state:(r,u)=>r.user_id===u, profiles:(r,u)=>friends(u,r.id)||mates(u,r.id), groups:(r,u)=>r.owner===u||db.group_members.some(m=>m.group_id===r.id&&m.user_id===u), group_members:(r,u)=>r.user_id===u||inGroup(r.group_id,u), friendships:(r,u)=>r.requester===u||r.addressee===u,
     posts:(r,u)=>friends(u,r.user_id), comments:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)), reactions:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)),
     notifications:(r,u)=>r.user_id===u, live_rounds:(r,u)=>r.host===u||db.round_members.some(m=>m.round_id===r.id&&m.user_id===u&&m.status!=='declined'),
     round_members:(r,u)=>r.user_id===u||db.live_rounds.some(l=>l.id===r.round_id&&l.host===u), push_subs:(r,u)=>r.user_id===u,
-    leagues:(r,u)=>r.owner===u||db.league_members.some(m=>m.league_id===r.id&&m.user_id===u), league_members:(r,u)=>r.user_id===u||inLeague(r.league_id,u), league_scores:(r,u)=>inLeague(r.league_id,u), pay_reminders:(r,u)=>r.user_id===u||r.created_by===u, pay_marks:()=>false };
+    leagues:(r,u)=>r.owner===u||db.league_members.some(m=>m.league_id===r.id&&m.user_id===u), league_members:(r,u)=>r.user_id===u||inLeague(r.league_id,u), league_scores:(r,u)=>inLeague(r.league_id,u), pay_reminders:(r,u)=>r.user_id===u||r.created_by===u, pay_marks:()=>false,
+    chat_messages:(r,u)=>chatCan(r.thread,u)&&!db.chat_blocks.some(b=>b.blocker===u&&b.blocked===r.sender), chat_reads:(r,u)=>r.user_id===u, chat_blocks:(r,u)=>r.blocker===u, chat_reports:()=>false };
   const canInsert={
     friendships:(r,u)=>r.requester===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u&&visible.comments(r,u), reactions:(r,u)=>r.user_id===u&&visible.reactions(r,u),
-    live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>db.live_rounds.some(l=>l.id===r.round_id&&l.host===u)&&friends(u,r.user_id) };
+    live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>db.live_rounds.some(l=>l.id===r.round_id&&l.host===u)&&friends(u,r.user_id),
+    chat_messages:(r,u)=>r.sender===u&&chatCan(r.thread,u)&&!chatBlocked(r.thread), chat_blocks:(r,u)=>r.blocker===u, chat_reports:(r,u)=>r.reporter===u };
   const canUpdate={ league_scores:(r,u)=>r.posted_by===u||lOwner(r.league_id,u), leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u, profiles:(r,u)=>r.id===u, friendships:(r,u)=>r.addressee===u, live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>r.user_id===u, notifications:(r,u)=>r.user_id===u, posts:(r,u)=>r.user_id===u };
-  const canDelete={ leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u||lOwner(r.league_id,u), league_scores:(r,u)=>r.posted_by===u||r.user_id===u||lOwner(r.league_id,u), live_rounds:(r,u)=>r.host===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u||db.groups.some(g=>g.id===r.group_id&&g.owner===u), friendships:(r,u)=>r.requester===u||r.addressee===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u||db.posts.some(p=>p.id===r.post_id&&p.user_id===u), reactions:(r,u)=>r.user_id===u, round_members:(r,u)=>r.user_id===u, push_subs:(r,u)=>r.user_id===u };
+  const canDelete={ chat_blocks:(r,u)=>r.blocker===u, chat_messages:(r,u)=>r.sender===u, leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u||lOwner(r.league_id,u), league_scores:(r,u)=>r.posted_by===u||r.user_id===u||lOwner(r.league_id,u), live_rounds:(r,u)=>r.host===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u||db.groups.some(g=>g.id===r.group_id&&g.owner===u), friendships:(r,u)=>r.requester===u||r.addressee===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u||db.posts.some(p=>p.id===r.post_id&&p.user_id===u), reactions:(r,u)=>r.user_id===u, round_members:(r,u)=>r.user_id===u, push_subs:(r,u)=>r.user_id===u };
   const afterInsert=(t,r)=>{
     setTimeout(()=>pg(t,'INSERT',r),0);
     if(t==='friendships') { if(r.status==='accepted') notify(r.requester,r.addressee,'referral'); else notify(r.addressee,r.requester,'friend_request'); }
@@ -49,6 +53,7 @@ export function makeServer(){
         async upsert(row){ const u=U(); if(!u) return {error:{message:'auth'}};
           if(t==='league_scores'){ for(const x of [].concat(row)){ if(!inLeague(x.league_id,u)||x.posted_by!==u||!inLeague(x.league_id,x.user_id)) return {error:{message:'RLS league_scores'}}; }
             for(const x of [].concat(row)){ db.league_scores=db.league_scores.filter(y=>!(y.league_id===x.league_id&&y.user_id===x.user_id&&y.round_ref===x.round_ref)); db.league_scores.push({id:id(),created_at:new Date().toISOString(),...clone(x)}); } return {error:null}; }
+          if(t==='chat_reads'){ if(row.user_id!==u) return {error:{message:'RLS'}}; db.chat_reads=db.chat_reads.filter(r=>!(r.user_id===u&&r.thread===row.thread)); db.chat_reads.push(clone(row)); return {error:null}; }
           if(t==='user_state'){ if(row.user_id!==u) return {error:{message:'RLS'}}; db.user_state=db.user_state.filter(r=>r.user_id!==u); db.user_state.push(clone(row)); return {error:null}; }
           if(t==='profiles'){ if(row.id!==u) return {error:{message:'RLS'}}; if(row.username&&db.profiles.some(p=>p.username===row.username&&p.id!==u)) return {error:{code:'23505',message:'dup'}}; const ex=db.profiles.find(p=>p.id===u); if(ex) Object.assign(ex,clone(row)); else db.profiles.push(clone(row)); return {error:null}; } },
         maybeSingle(){ return run().then(r=>({data:r.data?.[0]||null,error:r.error})); },
@@ -62,6 +67,8 @@ export function makeServer(){
           if(t==='friendships'){ row.status??='pending'; if(T.some(f=>(f.requester===row.requester&&f.addressee===row.addressee)||(f.requester===row.addressee&&f.addressee===row.requester))) return {data:null,error:{code:'23505',message:'dup'}}; }
           if(t==='round_members'&&T.some(m=>m.round_id===row.round_id&&m.user_id===row.user_id)) return {data:null,error:{code:'23505',message:'dup'}};
           if(t==='reactions'&&T.some(x=>x.post_id===row.post_id&&x.user_id===row.user_id&&x.kind===row.kind)) return {data:null,error:{code:'23505',message:'dup'}};
+          if(t==='chat_messages'){ row.sender??=u; if(db.chat_banned_words.some(w=>new RegExp('(^|[^a-z])'+w+'([^a-z]|$)').test(String(row.body).toLowerCase()))) return {data:null,error:{message:"That message has language Strokes doesn't allow. Please reword it."}}; }
+          if(t==='chat_blocks') row.blocker??=u; if(t==='chat_reports') row.reporter??=u;
           if(!canInsert[t]||!canInsert[t](row,u)) return {data:null,error:{message:'RLS '+t}}; T.push(row); afterInsert(t,row); return {data:st.ret?[clone(row)]:null,error:null}; }
         if(st.op==='update'){ for(const r of T.filter(r=>match(r)&&visible[t](r,u))){ if(!canUpdate[t]?.(r,u)) return {error:{message:'RLS upd '+t}}; const o=clone(r); Object.assign(r,clone(st.vals)); afterUpdate(t,o,r);} return {data:null,error:null}; }
         if(st.op==='delete'){ db[t]=T.filter(r=>!(match(r)&&visible[t](r,u)&&canDelete[t]?.(r,u))); if(t==='posts'){ const ids=new Set(db.posts.map(p=>p.id)); db.comments=db.comments.filter(c=>ids.has(c.post_id)); db.reactions=db.reactions.filter(c=>ids.has(c.post_id)); } return {data:null,error:null}; } }
@@ -125,6 +132,11 @@ export function makeServer(){
           if(r.host!==u){ const m=db.round_members.find(x=>x.round_id===r.id&&x.user_id===u); if(m){ const o={...m}; m.status='joined'; afterUpdate('round_members',o,m);} else { const row={round_id:r.id,user_id:u,status:'joined',created_at:new Date().toISOString()}; db.round_members.push(row); afterInsert('round_members',row);} } return {data:r.id,error:null}; }
         if(name==='accept_referral'){ if(!u) return {data:null,error:null}; const p=db.profiles.find(x=>x.username===args.uname); if(!p||p.id===u) return {data:null,error:null};
           const f=db.friendships.find(x=>(x.requester===p.id&&x.addressee===u)||(x.requester===u&&x.addressee===p.id)); if(f){ if(f.status==='pending'){ f.status='accepted'; } } else { const row={id:id(),requester:p.id,addressee:u,status:'accepted',created_at:new Date().toISOString()}; db.friendships.push(row); afterInsert('friendships',row);} return {data:p.display_name,error:null}; }
+        if(name==='chat_threads'){ if(!u) return {data:null,error:{message:'auth'}};
+          const ts=new Set([...db.league_members.filter(m=>m.user_id===u&&m.status==='joined').map(m=>'L:'+m.league_id), ...db.chat_messages.filter(m=>m.thread.startsWith('D:')&&m.thread.split(':').includes(u)).map(m=>m.thread)]);
+          const seen=m=>!db.chat_blocks.some(b=>b.blocker===u&&b.blocked===m.sender);
+          return {data:[...ts].filter(t=>chatCan(t,u)).map(t=>{ const ms=db.chat_messages.filter(m=>m.thread===t&&seen(m)).sort((a,b)=>a.created_at<b.created_at?1:-1), rd=db.chat_reads.find(r=>r.user_id===u&&r.thread===t)?.read_at||'';
+            return {thread:t,last_body:ms[0]?.body||null,last_sender:ms[0]?.sender||null,last_at:ms[0]?.created_at||null,unread:ms.filter(m=>m.sender!==u&&m.created_at>rd).length}; }),error:null}; }
         if(name==='league_create'){ if(!u) return {data:null,error:{message:'Sign in first'}}; const l={id:id(),name:String(args.lname).trim().slice(0,40),owner:u,settings:args.lsettings||{},invite_code:'l'+Math.random().toString(36).slice(2,13),created_at:new Date().toISOString()}; db.leagues.push(l); db.league_members.push({league_id:l.id,user_id:u,status:'joined'}); return {data:l.id,error:null}; }
         if(name==='league_invite'){ if(!lOwner(args.lid,u)) return {data:null,error:{message:'Only the commissioner can invite people'}}; if(!friends(u,args.friend)) return {data:null,error:{message:'You can only invite your friends. Share the league link instead.'}};
           if(!db.league_members.some(m=>m.league_id===args.lid&&m.user_id===args.friend)){ db.league_members.push({league_id:args.lid,user_id:args.friend,status:'invited'}); pgNote({id:id(),user_id:args.friend,actor:u,actor_name:pname(u),kind:'league_invite',league_id:args.lid,body:db.leagues.find(l=>l.id===args.lid).name,read:false,created_at:new Date().toISOString()}); } return {data:null,error:null}; }

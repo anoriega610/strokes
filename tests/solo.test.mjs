@@ -12,9 +12,8 @@ const w = dom.window, d = w.document, T = s => [...d.querySelectorAll(s)].map(e 
 const dump = n => fs.writeFileSync(SHOTS + '_shot_' + n + '.html', '<!doctype html>' + d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
 const click = async (sel, ms = 60) => { const el = d.querySelector(sel); if (!el) throw new Error('missing ' + sel + ' on ' + w.location.hash); el.click(); await wait(ms); };
 await wait(200);
-console.log('first option:', T('.modes button b')[0], '|', T('.modes button span')[0]);
-await click('[data-act=playMode][data-v=four]', 100);
 console.log('players:', T('main .card h2')[0], '|', T('main .card .chip.end')[0], '| blocked:', T('.stepblock').join('') || 'no');
+await click('.stepnav .pri'); console.log('first option:', T('[data-act=pickSize] b')[0], '|', T('[data-act=pickSize] span')[0]);
 await walkTo(d, w, 'start');
 console.log('solo games offered:', T('.gpick [data-act=addGame]').filter(t => /Beat Your Handicap|Stableford Target|Par Hunt/.test(t)).length, '| skins offered:', !!d.querySelector('[data-act=addGame][data-t=skins]'), '| skins under other games:', T('details .live li').some(t => /^Skins/.test(t)));
 for (const t of ['beatidx', 'stbsolo', 'parhunt']) await click(`[data-act=addGame][data-t=${t}]`);

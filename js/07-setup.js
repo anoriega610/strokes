@@ -73,10 +73,10 @@ function viewSetup() {
   if (fewPlayers() && r.teamMode === 'teams' && R().event !== 'cup') { r.teamMode = 'singles'; fixGames(); }   // 1-2 players: always singles
   const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : STEPS[0], idx = STEPS.indexOf(step);
   if (R().event === 'cup' && (step === 'tees' || step === 'pairings') && !isStarted()) syncCupCourse();
-  const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'how', block = stepBlock(step, c);
+  const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'size' || step === 'event', block = stepBlock(step, c);
   const head = `<section class="card wizhead"><div class="row" style="align-items:center"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span><a class="btn ghost end small" href="#discover" data-act="discShow" data-v="games">Game Guide</a>${!isStarted() && (R().drafting || R().sched) ? '<button class="ghost small" data-act="playCancel">Close</button>' : ''}</div>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
-  const body = { when: whenCard, invite: inviteStepCard, how: howCard, players: () => (roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : '') + playersCard.replace('<!--invite-->', inviteCard()), tees: () => teesCard(c), teams: () => teamsCard(c), games: () => (R().sched ? voteResultCard(R()) : '') + gamesCard(c) + strokesView(c, true),
+  const body = { when: whenCard, invite: inviteStepCard, size: sizeCard, event: eventCard, players: () => (roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : '') + playersCard.replace('<!--invite-->', inviteCard()) + (!isStarted() && !editing && !R().sched ? otherStartsCard() : ''), tees: () => teesCard(c), teams: () => teamsCard(c), games: () => (R().sched ? voteResultCard(R()) : '') + gamesCard(c) + strokesView(c, true),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
   const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev}">← Back</button>` : ''}
     ${next && !pick ? `<button class="pri end" data-act="step" data-s="${next}" ${block ? 'disabled' : ''}>Next →</button>` : ''}</div>
@@ -108,18 +108,19 @@ const planSetup = () => R().sched?.view === 'setup';
 const fewPlayers = () => makeCtx().ids.length < 3;
 const steps = () => {
   const r = R(), tail = [...(fewPlayers() ? [] : ['teams']), 'games', ...(isMulti() ? ['pairings'] : [])];
-  if (r.sched) return planSetup() ? ['players', 'how', 'course', 'tees', ...tail] : ['when', 'course', 'invite'];
-  if (r.event === 'cup') return isStarted() && r.cup ? ['cup'] : ['players', 'how', 'cup', 'tees', 'pairings'];
-  return ['players', 'how', 'course', 'tees', ...tail];
+  if (r.sched) return planSetup() ? ['players', 'size', 'event', 'course', 'tees', ...tail] : ['when', 'course', 'invite'];
+  if (r.event === 'cup') return isStarted() && r.cup ? ['cup'] : ['players', 'size', 'event', 'cup', 'tees', 'pairings'];
+  return ['players', 'size', 'event', 'course', 'tees', ...tail];
 };
 let setupStep = 'players';
-const stepTitle = k => ({ when: 'When Is Your Tee Time?', invite: 'Invite Your Group', how: 'How Are You Playing?', players: 'Who\'s Playing?', teams: 'Singles or Teams?',
+const stepTitle = k => ({ when: 'When Is Your Tee Time?', invite: 'Invite Your Group', size: 'One Group or Several?', event: 'One Round or Several?', players: 'Add Players', teams: 'Singles or Teams?',
   tees: 'Pick Everyone\'s Tees', games: 'Pick Your Games', cup: isStarted() && R().cup ? 'Edit the Ryder Cup' : 'Set Up the Ryder Cup', course: 'Where Are You Playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
 const stepSub = k => ({ when: 'Enter the tee time you booked. Next you pick the course, then send the invite and add it to your calendar. You set up tees and games later.',
   invite: 'Text the invite link. Everyone who taps "I\'m in" is added, and they load straight into the round when you set it up.',
   course: 'Search or pick a course. Every set of tees shows its yardage, course rating and slope.',
   players: 'Add people, pick friends, or text an invite link so they add themselves.',
-  how: `${makeCtx().ids.length} player${makeCtx().ids.length === 1 ? '' : 's'}. One group holds up to 5; Multi-group needs at least 6.`,
+  size: `${makeCtx().ids.length} player${makeCtx().ids.length === 1 ? '' : 's'}. One group holds 1 to 5; Multi-Group is for 6 or more.`,
+  event: 'Play today\'s round, or a Ryder Cup style event over several rounds.',
   tees: 'Yards · course rating / slope. Course handicaps update as you pick.',
   games: 'Pick what you\'re playing for, then check who gets strokes on which holes.',
   teams: R().teamMode === 'teams' ? 'Teams are evened out by handicap index. Tap to move anyone.' : '',
@@ -351,7 +352,7 @@ function inviteCard() {
 }
 let pEdit = null;   // the player whose details are open for editing
 // How many players this round can hold: one group (up to 5) or a multi-group outing / Ryder Cup (up to 16)
-const playerCap = (r = R()) => r.event === 'cup' || r.format === 'multi' ? 16 : 5;
+const playerCap = (r = R()) => !isStarted() || r.event === 'cup' || r.format === 'multi' ? 16 : 5;   // pick everyone first; one group is capped once it's playing
 const pUI = { people: false, groups: false, g: null, q: '' };
 // How often you've played with someone: rounds in your history with them in it
 function playedWith(p) {
@@ -393,9 +394,9 @@ function playersList(r) {
   const groups = !inShared ? (social.groups || []).filter(g => g.mine === 'joined') : [];
   const memberRow = m => { const p = S.players.find(x => x.friendId === m.id); if (p) return row(p); const f = fr(m.id); return f ? friendRow(f) : `<li class="prow2 muted"><span class="pinfo"><b>${esc(m.display_name || 'Golfer')}</b><small>Not your friend yet</small></span></li>`; };
   const drop = (key, title, count, body) => `<div class="pdrop ${pUI[key] ? 'open' : ''}"><button type="button" class="ghead" data-act="pDrop" data-k="${key}" aria-expanded="${!!pUI[key]}"><span class="gname"><b>${title}</b><small>${count}</small></span><span class="gchev" aria-hidden="true"></span></button>${pUI[key] ? body : ''}</div>`;
-  const slots = !multi ? Math.max(0, cap - n) : 0;
+  const slots = mid && !multi ? Math.max(0, cap - n) : 0;
   return `<section class="card">
-    <div class="row"><h2 style="margin:0">${multi ? 'Your Players' : n === 1 ? 'Just You' : 'Your Group'}</h2><span class="chip end ${full ? 'good' : ''}">${n} of ${cap}${full ? ' · Full' : ''}</span></div>
+    <div class="row"><h2 style="margin:0">${n === 1 ? 'Just You' : 'Your Group'}</h2><span class="chip end ${full ? 'good' : ''}">${mid ? `${n} of ${cap}${full ? ' · Full' : ''}` : `${n} player${n === 1 ? '' : 's'}${full ? ' · Full' : ''}`}</span></div>
     ${mid ? '<p class="hint" style="margin:4px 0 0">Adding someone mid-round? Tick them, then fill in the holes they missed on the scorecard.</p>' : ''}
     <ul class="plist">
       ${me ? `<li class="prow2 on me"><label class="ppick"><input type="checkbox" data-play="${me.id}" ${r.playing.includes(me.id) ? 'checked' : ''} ${lock(r.playing.includes(me.id))}><span class="mono" aria-hidden="true">${esc((pf.name || me.name || '?')[0].toUpperCase())}</span>
@@ -419,15 +420,32 @@ function playersList(r) {
           ${open ? `<ul class="plist">${ms.map(memberRow).join('')}</ul>` : ''}</li>`; }).join('')}</ul>`) : ''}
   </section>`;
 }
-function howCard() {
-  const r = R(), n = makeCtx().ids.length, cup = r.event === 'cup', m = isMulti(), multiOk = n >= 6, fourOk = n <= 5, leagues = (social.leagues || []).filter(L => L.mine === 'joined');
-  const opt = (v, on, ok, title, text, extra = '') => `<button data-act="pickHow" data-v="${v}" ${extra} class="${on && ok ? 'on' : ''}" ${ok ? '' : 'disabled aria-disabled="true"'}><b>${title}</b><span>${text}</span></button>`;
+// Step 2: one group (1 to 5, playing alone included) or several groups (6 to 16)
+function sizeCard() {
+  const r = R(), n = makeCtx().ids.length, m = isMulti(), fourOk = n <= 5, multiOk = n >= 6;
+  const opt = (v, on, ok, title, text) => `<button data-act="pickSize" data-v="${v}" class="${on && ok ? 'on' : ''}" ${ok ? '' : 'disabled aria-disabled="true"'}><b>${title}</b><span>${text}</span></button>`;
   return `<section class="card"><div class="fmt">
-    ${opt('four', !cup && !m && !r.leagueId, fourOk, 'Foursome', fourOk ? 'One group of 2 to 5, any games you like.' : `One group holds up to 5. You have ${n} players, so pick Multi-group.`)}
-    ${opt('multi', !cup && m && !r.leagueId, multiOk, 'Multi-group', multiOk ? 'A golf trip or outing: up to 16 players in 2 to 4 groups.' : `Needs at least 6 players. You have ${n}. Add more on the Players step.`)}
-    ${leagues.map(L => opt('league', !cup && r.leagueId === L.id, true, `League round: ${esc(L.name)}`, `Counts for the league: ${esc(leagueRuleText(L))}. Add any games too.`, `data-league="${esc(L.id)}"`)).join('')}
-    ${r.sched ? '' : opt('cup', cup, true, 'Ryder Cup', 'Two teams play for points over several rounds: four-ball, foursomes, scramble, singles, Stableford. Standings carry over.')}
-  </div>${S.cup && S.cup.status !== 'done' && !cup && !r.sched ? `<p class="hint">You have a Ryder Cup in progress (${esc(S.cup.name)}). Pick Ryder Cup to continue it.</p>` : ''}</section>`;
+    ${opt('four', !m, fourOk, '1-5 People', fourOk ? (n === 1 ? 'Just you: solo games are ready.' : 'One group, any games you like.') : `One group holds up to 5. You have ${n}, so pick Multi-Group.`)}
+    ${opt('multi', m, multiOk, 'Multi-Group', multiOk ? 'An outing or trip: 6 to 16 players in 2 to 4 groups, one leaderboard.' : `For 6 or more players. You have ${n}. Go back to add more.`)}
+  </div></section>`;
+}
+// Step 3: today's round, or a multi-round event (Ryder Cup style: two teams, points, several rounds)
+function eventCard() {
+  const r = R(), n = makeCtx().ids.length, cup = r.event === 'cup', L = r.leagueId ? (social.leagues || []).find(x => x.id === r.leagueId) : null;
+  const cupOk = n >= 2 && !r.sched && !r.leagueId;
+  return `<section class="card"><div class="fmt">
+    <button data-act="pickEvent" data-e="single" class="${!cup ? 'on' : ''}"><b>One Round</b><span>${L ? `Counts for ${esc(L.name)}: ${esc(leagueRuleText(L))}. Add any games too.` : 'Today\'s round with whatever games you pick.'}</span></button>
+    <button data-act="pickEvent" data-e="cup" class="${cup ? 'on' : ''}" ${cupOk ? '' : 'disabled aria-disabled="true"'}><b>Multi-Round</b><span>${cupOk ? 'Two teams play for points over 1 to 8 rounds (Ryder Cup style). Standings carry over.' : r.leagueId ? 'League rounds are one round at a time.' : r.sched ? 'Set up multi-round events when you start, not on a scheduled round.' : 'Needs at least 2 players for two teams.'}</span></button>
+  </div>${L ? '<p class="hint">Not meant for the league? <button class="linkish" data-act="noLeague">Make it a regular round</button></p>' : ''}
+  ${S.cup && S.cup.status !== 'done' && !cup && !r.sched ? `<p class="hint">You have a Ryder Cup in progress (${esc(S.cup.name)}). Pick Multi-Round to continue it.</p>` : ''}</section>`;
+}
+// Bottom of Add Players: run it back, schedule for later, or open a round you scheduled
+function otherStartsCard() {
+  const last = S.lastSetup, lastPlayers = last ? last.playing.filter(P).map(i => short(P(i).name)) : [];
+  return `<section class="card"><h2>Other Ways to Start</h2>
+    <div class="row">${R().playing.length > 1 || !R().noCourse ? '<button class="ghost" data-act="startOver">Start Over</button>' : ''}${last ? `<button data-act="playAgain">Play Again${lastPlayers.length > 1 ? ` with ${esc(lastPlayers.filter((_, k) => k).slice(0, 3).join(', '))}` : ''}</button>` : ''}<button class="ghost" data-act="newPlan">Schedule a Round for Later</button></div>
+    ${last ? `<p class="hint" style="margin:8px 0 0">Play Again copies last time's group, course (${esc(last.courseName || 'none')}) and games.</p>` : ''}
+  </section>${upcomingCard()}`;
 }
 function teamsCard(c) {
   const r = R(), tm = r.teamMode === 'teams', N = r.teamN || 2, m = isMulti(), ids = c.ids;

@@ -14,7 +14,7 @@ const dump = n => fs.writeFileSync(SHOTS + '_shot_' + n + '.html', '<!doctype ht
 const click = async (sel, ms = 60) => { const el = d.querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); await wait(ms); };
 const tick = async el => { el.checked = true; el.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(60); };
 await wait(200);
-await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('#tabs a.playtab', 100); await click('[data-act=playMode][data-v=four]', 100);
+await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('#tabs a.playtab', 100); if (d.querySelector('[data-act=startOver]')) await click('[data-act=startOver]', 100);
 console.log('top:', T('main .card h2')[0], '|', T('main .card .chip.end')[0], '| room:', T('.pslot')[0], '| guest button:', T('[data-act=addPlayer]')[0]);
 console.log('people closed:', !d.querySelector('#peopleQ'), '|', T('[data-act=pDrop][data-k=people]')[0]);
 await openPlayers(d);

@@ -87,6 +87,9 @@ function onClick(e) {
   if (d.act === 'friendsOpen') { social.friendsOpen = !social.friendsOpen; return render(); }
   if (d.act === 'areaEdit') { disc.editArea = true; return render(); }
   if (d.act === 'nearMe') return useMyLocation();
+  if (d.act === 'chatReport') return reportMsg(d.m, routeArg());
+  if (d.act === 'chatBlock') return setBlock(d.u, !!d.on);
+  if (d.act === 'chatNoteOk') { chat.note = ''; return render(); }
   if (d.act === 'allNear') { disc.allNear = true; return render(); }
   if (d.act === 'areaCancel') { disc.editArea = false; return render(); }
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }
@@ -212,12 +215,11 @@ function onClick(e) {
     case 'newPlan': newPlan(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'useVote': { const have = new Set(r.games.map(g => g.type)); voteTally(r).filter(([k]) => !have.has(k)).slice(0, 3).forEach(([k]) => r.games.push(newGame(k))); fixGames(); break; }
     case 'newDraft': newDraft(); location.hash = '#round'; window.scrollTo(0, 0); break;
-    case 'playMode': if (d.v === 'league') { location.hash = '#leagues'; window.scrollTo(0, 0); return; }
-      newDraft(); S.round.format = d.v === 'multi' ? 'multi' : 'four'; if (d.v === 'multi') { S.round.groupN = 2; S.round.group = {}; } location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'lgPlay': newDraft(); S.round.leagueId = d.l; S.round.format = 'four'; location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playAgain': playAgain(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playContinue': r.drafting = true; window.scrollTo(0, 0); break;
-    case 'playCancel': if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; setupStep = 'players'; } else r.drafting = false; window.scrollTo(0, 0); break;   // a scheduled round stays saved
+    case 'playCancel': if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; } setupStep = 'players'; location.hash = '#home'; window.scrollTo(0, 0); break;   // the setup waits on Play (a scheduled round stays saved)
+    case 'startOver': newDraft(); setupStep = 'players'; window.scrollTo(0, 0); break;
     case 'planOpen': if (!openPlan(d.id)) return; R().sched.view = 'invite'; setupStep = 'when'; location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'planSetup': if (!openPlan(d.id)) return; { const rr = R(); rr.sched.view = 'setup';
       if (P(S.meId) && !rr.playing.includes(S.meId)) { rr.playing.unshift(S.meId); rr.scores[S.meId] = HOLES.map(() => null); }
@@ -257,21 +259,17 @@ function onClick(e) {
     case 'cupStart': if (!startCupRound()) return; editing = false; window.scrollTo(0, 0); break;
     case 'cupNew': r.playing = S.players.map(p => p.id).filter(i => r.playing.includes(i) || (S.cup && S.cup.side[i])); S.cup = newCup(); r.event = 'cup'; setupStep = 'players'; location.hash = '#round'; break;
     case 'cupGo': if (!isStarted()) { r.event = 'cup'; setupStep = 'pairings'; } location.hash = '#round'; break;
-    case 'pickHow': {   // Foursome, Multi-group, a league round or the Ryder Cup
+    case 'pickSize': {   // 1-5 People or Multi-Group
       if (b.disabled) return;
-      if (d.v === 'cup') { r.event = 'cup'; r.leagueId = null;
-        if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
-        setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'cup'; window.scrollTo(0, 0); break; }
-      const n = makeCtx().ids.length;
-      r.event = 'single'; r.leagueId = d.v === 'league' ? d.league : null;
-      r.format = d.v === 'multi' || (d.v === 'league' && n > 5) ? 'multi' : 'four';
+      r.format = d.v === 'multi' ? 'multi' : 'four';
       if (r.format === 'multi') { r.groupN ||= 2; r.group ||= {}; if (!makeCtx().ids.some(i => r.group[i])) autoGroups(); }
-      fixGames(); setupStep = 'course'; window.scrollTo(0, 0); break; }
+      fixGames(); setupStep = 'event'; window.scrollTo(0, 0); break; }
+    case 'noLeague': r.leagueId = null; break;
     case 'pickEvent':
-      if (d.e === 'cup') { r.event = 'cup';
+      if (d.e === 'cup') { if (b.disabled) return; r.event = 'cup';
         if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
         setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'cup'; }
-      else { r.event = 'single'; r.leagueId = d.league || null; setupStep = 'course'; }
+      else { if (b.disabled) return; r.event = 'single'; setupStep = 'course'; }
       if (d.e === 'cup') r.leagueId = null;
       window.scrollTo(0, 0); break;
     case 'shuffleGroups': shuffleGroups(); fixGames(); break;
@@ -394,6 +392,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.id === 'discForm') { e.preventDefault(); return discoverSearch(); }
+  if (e.target.id === 'chatForm') { e.preventDefault(); return sendMsg(routeArg()); }
   if (e.target.id === 'areaForm') { e.preventDefault(); const v = ($('#areaCity')?.value || '').trim(); if (!v) return; store.set('strokes-near', JSON.stringify({ city: v })); disc.editArea = false; disc.near = null; disc.areaMsg = ''; return render(); }
   if (e.target.id === 'lgFixForm') { e.preventDefault(); return leagueAction('fix', { s: e.target.dataset.s }); }
   if (e.target.id === 'leagueForm') { e.preventDefault(); return leagueAction('save', { id: e.target.dataset.id || null }); }
@@ -414,9 +413,11 @@ function dropOpenSpots(r) {
   S.players = S.players.filter(p => !gone.includes(p.id)); r.playing = r.playing.filter(i => !gone.includes(i));
   gone.forEach(i => { delete r.scores[i]; if (r.team) delete r.team[i]; if (r.group) delete r.group[i]; }); r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => !gone.includes(i)); });
 }
-// Tapping the Play tab always opens the 4Some / Multi-Group / League page (a setup in progress waits behind Continue Setup)
+// Tapping the Play tab opens Add Players: a fresh round, or the one you were setting up
 function toPlayLanding() { if (!S || isStarted() || editing) return; const r = R(); if (r.event === 'cup' && S.cup && S.cup.status !== 'done') return;
-  if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; } else r.drafting = false; setupStep = 'players'; }
+  if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; newDraft(); }
+  else if (!r.drafting) { if (r.playing.length > 1 || !r.noCourse) r.drafting = true; else newDraft(); }
+  setupStep = 'players'; }
 document.addEventListener('click', e => { if (e.target.closest('#tabs a.playtab')) { toPlayLanding(); if (route() === 'round') { window.scrollTo(0, 0); render(); } } }, true);
 window.addEventListener('hashchange', sentryTest); window.addEventListener('load', sentryTest);
 window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); if (t === 'leagues') refreshLeagues(); });

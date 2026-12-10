@@ -12,23 +12,6 @@ function roundBar() {
   try { const { totals } = runAll(c); mine = c.ids.includes(S.meId) ? totals[S.meId] || 0 : null; } catch (_) {}
   return `<a class="roundbar" href="#round"><span class="rbdot" aria-hidden="true"></span><span><b>Hole ${r.hole + 1}</b> · ${esc(r.courseName)}</span>${mine != null ? `<span class="${cls(mine)}">You ${fmt(mine)}</span>` : ''}<span class="rbgo">Back to Scoring →</span></a>`;
 }
-function playHome() {
-  const r = R(), last = S.lastSetup, half = r.playing.length > 1 || !r.noCourse;
-  const lastPlayers = last ? last.playing.filter(P).map(i => P(i).name) : [], lastGames = last ? last.games.filter(g => GAMES[g.type]).map(g => GAMES[g.type].name) : [];
-  return `<section class="card wizhead"><h1>Play</h1><p class="hint" style="margin:4px 0 0">How are you playing today?</p></section>
-  <section class="card"><div class="modes">
-      <button class="mode" data-act="playMode" data-v="four"><b>1-5 Players</b><span>One group, or just you. Solo games included.</span></button>
-      <button class="mode" data-act="playMode" data-v="multi"><b>Multi-Group</b><span>An outing or trip: 6 to 16 players in 2 to 4 groups.</span></button>
-      <button class="mode" data-act="playMode" data-v="league"><b>League</b><span>Season rounds with your regulars and a running leaderboard.</span></button>
-    </div>
-    <div class="row" style="margin-top:12px"><button class="ghost" data-act="newPlan">Schedule a Round for Later</button></div>
-    ${half ? `<p class="hint" style="margin:12px 0 0">You have a round partly set up (${r.playing.length} player${r.playing.length === 1 ? '' : 's'}${r.noCourse ? '' : ' at ' + esc(r.courseName)}). <button class="linkish" data-act="playContinue">Continue Setup</button></p>` : ''}</section>
-  ${last ? `<section class="card playagain"><div class="row"><h2 style="margin:0">Play Again</h2><button class="pri end" data-act="playAgain">Play Again</button></div>
-    <p class="hint" style="margin:6px 0 10px">Same group, course and games as last time. You can change anything before you start.</p>
-    <dl class="gfacts"><div><dt>Players</dt><dd>${esc(lastPlayers.join(', ') || 'Just you')}</dd></div><div><dt>Course</dt><dd>${esc(last.courseName || 'Pick on the Course step')}</dd></div><div><dt>Games</dt><dd>${esc(lastGames.join(', ') || 'None')}</dd></div></dl></section>` : ''}
-  ${upcomingCard()}
-  <section class="card"><div class="row"><a class="btn ghost" href="#discover" data-act="discShow" data-v="games">Game Guide</a><a class="btn ghost" href="#discover" data-act="discShow" data-v="courses">Courses</a><a class="btn ghost" href="#rounds">Past Rounds</a></div></section>`;
-}
 // Someone added mid-round: fill in the holes they missed (others' scores are already in)
 let catchUpOpen = null;
 function missedHoles(c, i) { const r = R(); return HOLES.filter(h => h < r.hole && gross(i, h) == null && c.ids.some(j => j !== i && gross(j, h) != null)); }
@@ -45,7 +28,7 @@ function catchUpCard(c) {
 function viewRound() {
   const r = R(), c = makeCtx();
   if (inShared && !isStarted()) return `<section class="card"><h2>${esc(r.courseName)}</h2><p class="hint">The host hasn't started the round yet.</p></section>`;
-  if (!isStarted() && !editing && !isDrafting()) return playHome();
+  if (!isStarted() && !editing && !isDrafting()) { if (R().playing.length > 1 || !R().noCourse) R().drafting = true; else newDraft(); }   // Play opens on Add Players
   if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the Round in Progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
   if (!c.ids.length) { editing = true; return viewSetup(); }
   const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];

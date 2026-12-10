@@ -1,7 +1,7 @@
 // Strokes · Start-up: load courses and saved data, then draw
 // Part of the app script, loaded in order by index.html (all files share one scope).
 // Every tab and page, by its #hash
-Object.assign(VIEWS, { home: viewHome, round: viewRound, discover: viewDiscover, course: viewCourse, player: viewPlayer, leagues: viewLeagues, social: viewSocialTab, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
+Object.assign(VIEWS, { home: viewHome, round: viewRound, discover: viewDiscover, course: viewCourse, player: viewPlayer, leagues: viewLeagues, chat: viewChat, social: viewSocialTab, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
   live: () => shared.role === 'join' && live.data ? joinCardHtml() + (live.data.state?.round?.started ? viewLive() : '') : viewLive(), summary: viewSummary });
 loadCourses().then(() => {
   const demo = /[?&]demo=1\b/.test(location.search);
@@ -11,7 +11,6 @@ loadCourses().then(() => {
   // …including people who saved their profile while it was still showing (it then looked like their own round)
   if (!demo && isLeftoverSample(S)) { clearLeftoverSample(S); saveLocal(); }
   applyProfileToMe();
-  if (!isStarted() && R().drafting && !R().sched) R().drafting = false;   // opening the app lands on Play's start page, not mid-setup
   if (R().format === 'cup') { R().event = 'cup'; R().format = S.cup && cupPlayers().length > 5 ? 'multi' : 'four'; }   // older saves
   if (R().event === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';
   setTimeout(syncGhin, 1500);   // official index from GHIN (once the USGA connection is live)

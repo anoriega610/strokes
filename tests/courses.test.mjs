@@ -30,10 +30,7 @@ const go = async h => { w.location.hash = h; await wait(150); };
 const local = () => JSON.parse(w.localStorage.getItem('press-golf-v1') || w.localStorage.getItem(Object.keys(w.localStorage).find(k => /golf|strokes/.test(k) && w.localStorage.getItem(k).includes('"rounds"'))) || '{}');
 await wait(200);
 // Play landing
-await go('#round'); console.log('play landing:', T('main .modes button b').join(', '));
-await click('[data-act=playMode][data-v=league]'); console.log('league opens:', w.location.hash, '| tab lit:', d.querySelector('#tabs a.on')?.getAttribute('href'));
-await go('#round'); await click('[data-act=playMode][data-v=multi]'); console.log('multi picked:', w.location.hash, '| step:', T('.wizhead h1, .wizhead h2')[0]);
-await go('#home'); await click('#tabs a.playtab', 150); console.log('play tab after setup started:', T('main .modes button b').join(', '), '| continue:', !!d.querySelector('[data-act=playContinue]'));
+await go('#round'); console.log('play opens:', T('.wizhead h1')[0], '| league tile gone:', !d.querySelector('[data-act=playMode]'));
 // Discover: Courses first, spotlight asks for an area
 await go('#discover'); console.log('discover tabs:', T('.discseg button').join(', '), '| on:', T('.discseg button.on')[0], '| first card:', T('main section h2')[0], '| location button:', !!d.querySelector('[data-act=nearMe]'));
 d.querySelector('#areaCity').value = 'Encinitas'; d.querySelector('#areaForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(200);

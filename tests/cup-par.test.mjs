@@ -39,7 +39,7 @@ await click('[data-act=rmode][data-m=enter]');
 await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('#tabs a.playtab', 100); await walkTo(d, w, 'players', { mode: 'multi', fresh: true }); await openPlayers(d);
 for (let k = 0; k < 6; k++) { const c = [...d.querySelectorAll('[data-play]')].find(x => !x.checked); if (!c) break; c.checked = true; c.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(50); }
 console.log('cup players:', d.querySelectorAll('[data-play]:checked').length);
-await walkTo(d, w, 'how'); await click('[data-act=pickHow][data-v=cup]');
+await walkTo(d, w, 'event'); await click('[data-act=pickEvent][data-e=cup]');
 console.log('cup step:', stepOf(d), '| rounds:', T('.cupround h3').join(', '), '| course pickers:', d.querySelectorAll('select[data-cf=course]').length);
 const sels = () => [...d.querySelectorAll('select[data-cf=course]')], courseOpts = [...sels()[0].options].filter(o => o.value);
 const setCourse = async (k, v) => { const s = sels()[k]; s.value = v; s.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(60); };

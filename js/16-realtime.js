@@ -257,6 +257,17 @@ function noteLine(n) {
     default: return { text: esc(n.body) };
   }
 }
+// Leagues live on Social: your leagues with where you stand, and the way to start or join one
+function leaguesSocialCard() {
+  if (social.leaguesMissing) return '';
+  const mine = (social.leagues || []).filter(x => x.mine === 'joined'), inv = (social.leagues || []).filter(x => x.mine === 'invited');
+  return `<section class="card"><div class="row"><h2 style="margin:0">Leagues</h2><a class="btn ghost small end" href="#leagues">${mine.length ? 'All Leagues' : 'Start or Join'}</a></div>
+    ${inv.length ? `<p class="hint" style="margin:6px 0 0">${inv.length} league invite${inv.length === 1 ? '' : 's'} waiting. <a href="#leagues">See ${inv.length === 1 ? 'it' : 'them'}</a></p>` : ''}
+    ${mine.length ? `<ul class="list">${mine.map(L => { const b = leagueBoard(L), me = b.find(x => x.id === cloud.user.id);
+      return `<li><a class="lgrow" href="#leagues/${esc(L.id)}"><div><b>${esc(L.name)}</b><div class="sub">${b.length} player${b.length === 1 ? '' : 's'}${me?.place ? ` · you're ${ordinal(me.place)}` : ''}</div></div></a></li>`; }).join('')}</ul>`
+      : '<p class="hint" style="margin:6px 0 0">Run a season with your regulars: pick the scoring, invite everyone, and the leaderboard updates after every league round.</p>'}
+  </section>`;
+}
 function viewSocialTab() {
   if (!cloud.sb) return `<section class="card"><h2>Social</h2><p>Social needs accounts, which aren't switched on for this site yet.</p></section>`;
   if (!cloud.user && store.get('strokes-group')) { setTimeout(() => { location.hash = '#account'; }, 0); return ''; }
@@ -270,8 +281,10 @@ function viewSocialTab() {
   return `
   ${liveRounds.length ? `<section class="card"><h2>Live Rounds</h2><ul class="list">${liveRounds.map(l => `<li><div><b>${esc(l.course)}</b><div class="sub"><span class="livedot"></span>${esc(nameOf(l.host) || 'A friend')} is keeping score</div></div>
     ${l.my === 'joined' ? `<button class="pri" data-act="watchLive" data-id="${esc(l.id)}">Watch</button>` : `<div class="row"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div>`}</li>`).join('')}</ul></section>` : ''}
+  ${messagesCard()}
   ${friendsCard}
   ${groupsCard}
+  ${leaguesSocialCard()}
   <section class="card feedhead"><div class="rhead"><h2 style="margin:0">Feed</h2><button class="ghost" data-act="syncNow">Refresh</button></div>
     <p class="hint" style="margin:4px 0 0">Rounds you and your friends finish show up here.${S.shareRounds === false ? ' You\'ve turned off sharing your rounds.' : ''}</p></section>
   ${social.posts.length ? social.posts.map(postCard).join('') : `<section class="card"><p class="hint" style="margin:0">Nothing yet. Finish a round on the Play tab and it shows up here.</p></section>`}

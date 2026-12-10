@@ -19,17 +19,17 @@ await go('#social'); console.log('strip:', T('.roundbar')[0], '| link:', d.query
 await go('#home'); console.log('no strip on home:', !d.querySelector('.roundbar'));
 await go('#round'); await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
 await go('#leagues'); console.log('strip gone after discard:', !d.querySelector('.roundbar'));
-await go('#round'); console.log('play home:', T('.wizhead h1')[0], '| buttons:', T('main .modes button b').join(', '), '| continue:', T('main .hint').find(t => /partly set up/.test(t)), '| play again:', !!d.querySelector('[data-act=playAgain]'));
+await go('#round'); console.log('play opens on:', stepOf(d), '| other starts:', T('main h2').includes('Other Ways to Start'), '| start over:', !!d.querySelector('[data-act=startOver]'));
 await walkTo(d, w, 'start'); await click('[data-act=startRound]');
 for (let h = 0; h < 18; h++) { d.querySelector('[data-act=go][data-fill]').click(); await wait(8); }
 await click('[data-act=finishRound]', 300);
 await go('#round');
-console.log('after round:', T('.wizhead h1')[0], '| play again card:', T('.playagain dd').join(' / '));
+console.log('after round:', stepOf(d), '| play again:', T('[data-act=playAgain]')[0], '|', T('main .card p.hint').find(t => /Play Again copies/.test(t)));
 dump('playhome');
 await click('[data-act=playAgain]', 100);
 console.log('play again opens:', stepOf(d), '|', T('.wizhead span')[0], '| players:', JSON.parse(w.localStorage.getItem('strokes-v1') || '{}') && d.querySelectorAll('.stepnav').length);
 await wait(900); { const r = JSON.parse(w.localStorage.getItem('strokes-v1')).round; console.log('round copied:', r.playing.length, 'players |', r.courseName, '|', r.games.map(g => g.type).join(',')); }
-await click('[data-act=playCancel]'); console.log('close:', T('.wizhead h1')[0], '|', T('main .hint').find(t => /partly set up/.test(t)));
-await click('[data-act=playContinue]'); console.log('continue:', stepOf(d));
-await click('[data-act=playCancel]'); await click('[data-act=playMode][data-v=four]'); console.log('start fresh:', stepOf(d), '| players:', d.querySelectorAll('[data-play]:checked').length);
+await click('[data-act=playCancel]'); console.log('close goes to:', w.location.hash);
+await click('#tabs a.playtab', 150); console.log('play tab picks up:', stepOf(d), '| players:', d.querySelectorAll('.plist [data-play]:checked').length);
+await click('[data-act=startOver]'); console.log('start over:', stepOf(d), '| players:', d.querySelectorAll('.plist [data-play]:checked').length);
 console.log('ERRORS:', errs); process.exit(0);

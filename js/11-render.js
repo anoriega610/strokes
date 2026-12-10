@@ -110,7 +110,7 @@ async function joinPlay() {
 const ALIASES = { setup: 'round', play: 'round', games: 'discover' };   // old links still work
 const route = () => { const h = location.hash.slice(1).split('/')[0], t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 const routeArg = () => decodeURIComponent(location.hash.slice(1).split('/')[1] || '');
-const TAB_OF = { player: 'social', handicap: 'home', rounds: 'home', summary: 'round', course: 'discover', leagues: 'round' };   // pages that live under another tab
+const TAB_OF = { player: 'social', handicap: 'home', rounds: 'home', summary: 'round', course: 'discover', leagues: 'social', chat: 'social' };   // pages that live under another tab
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
   if (location.hash === '#results') { roundMode = 'money'; history.replaceState(null, '', location.pathname + location.search + '#round'); }   // the old Pay tab

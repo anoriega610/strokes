@@ -80,12 +80,12 @@ await click('[data-act=lgEdit]'); d.querySelector('#lgHoles').value = '18'; d.qu
 // leagues list shows my place
 await go('#leagues'); console.log('list:', T('.lglist li').join(' | '));
 
-// a league round: pick it on the Event step, play 18 with Nick, finish → scores post
-await go('#round'); await walkTo(d, w, 'players');
+// a league round: Play a League Round on the league page, play 18 with Nick, finish → scores post
+await go('#leagues/' + L.id); await click('[data-act=lgPlay]', 150); await walkTo(d, w, 'players');
 { await openPlayers(d); const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
-await walkTo(d, w, 'how');
-console.log('event options:', T('[data-act=pickHow] b').join(' | '));
-await walkTo(d, w, 'start', { league: L.id });
+await walkTo(d, w, 'event');
+console.log('event options:', T('[data-act=pickEvent] b').join(' | '), '|', T('[data-act=pickEvent][data-e=single] span')[0], '| multi-round off:', d.querySelector('[data-act=pickEvent][data-e=cup]').disabled);
+await walkTo(d, w, 'start');
 await click('[data-act=startRound]', 100);
 console.log('round header:', T('.rhead .chip')[0]);
 for (let h = 0; h < 18; h++) { await click(`.dots [data-h="${h}"]`, 5); const n = d.querySelectorAll('[data-act=sc][data-d="1"]').length; for (let i = 0; i < n; i++) { d.querySelectorAll('[data-act=sc][data-d="1"]')[i].click(); await wait(2); } }

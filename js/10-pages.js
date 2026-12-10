@@ -367,6 +367,15 @@ function courseRecords(c) {
   return { rounds: rs, myBest, board, birdies, holes, myCount: rs.filter(r => r.me).length };
 }
 const rDay = d => d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+// Every tee box: length, rating and slope, and the course handicap your index gets from each
+function teeGrid(c) {
+  const tees = (c.tees || []).filter(t => t.rating && t.slope); if (!tees.length || !c.par?.length) return '';
+  const idx = prof().index ?? P(S.meId)?.index, has = idx != null && idx !== '' && isFinite(+idx), par = sum(c.par);
+  return `<section class="card"><h2>Tees</h2><p class="hint" style="margin:0 0 8px">${has ? `Your course handicap from each tee, from your ${esc(showIdx(+idx))} index.` : 'Add your handicap index on <a href="#account">Profile</a> to see your course handicap from each tee.'}</p>
+    <div class="tscroll"><table class="tgrid"><thead><tr><th scope="col">Tee</th><th scope="col">Yards</th><th scope="col">Rating / Slope</th>${has ? '<th scope="col">You Get</th>' : ''}</tr></thead>
+    <tbody>${tees.map(t => { const ch = has ? courseHcp(+idx, t, c.par) : null;
+      return `<tr><th scope="row">${esc(String(t.name).replace(/\s*\(([MW])\)$/, (m, g) => g === 'W' ? ' (W)' : ''))}</th><td>${t.yards ? t.yards.toLocaleString() : '–'}</td><td>${t.rating} / ${t.slope}</td>${has ? `<td><b>${ch < 0 ? '+' + Math.abs(ch) : ch}</b><small>shoot ${par + ch} for net par</small></td>` : ''}</tr>`; }).join('')}</tbody></table></div></section>`;
+}
 function viewCourse() {
   const id = routeArg(), c = courseById(id);
   if (!c && id.startsWith('oga-') && !cinfo[id]) loadCourseInfo(id);
@@ -391,6 +400,7 @@ function viewCourse() {
     </div>
     ${cinfo[c.id]?.state === 'loading' ? '<p class="hint">Looking up contact details…</p>' : ''}
   </section>
+  ${teeGrid(c)}
   <section class="card"><h2>Your Rounds Here</h2>
     ${rec.myCount ? `<div class="cstats"><div><b>${rec.myCount}</b><small>round${rec.myCount === 1 ? '' : 's'} played</small></div>
       <div><b>${rec.myBest ? rec.myBest.gross : '–'}</b><small>best score${rec.myBest ? ' · ' + esc(rDay(rec.myBest.date)) : ''}</small></div>

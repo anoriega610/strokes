@@ -5,13 +5,15 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
+  'greens-api': [/holes: 1,2 \| hole 1 par: 4 \| tee: 33,-117/, /front before back: true/, /hole 2 no outline: true/, /map down: 200 0 \| The course map is busy/, /nothing sent: 400/],
   'nearby-api': [/town: 200 Encinitas, CA \| courses: Encinitas Ranch Golf Course#abc [\d.]+ \| Aviara Golf Club [\d.]+$/m, /by location: 2 \| first: Encinitas Ranch Golf Course \| geocoded: 1/, /nothing sent: 400/, /all sources down: 200 0 \| No courses found/],
   'players-step': [/top: Your 4Some \| 1 of 5 \| open spots: 4 \| guest button: \+ Add Guest/, /people closed: true \| Your People\d+ to choose from · most played first/,
     /search shows: Jordan$/m, /no match note: true/, /after adds \+ guest: 5 of 5 · Full \| guest disabled: true \| locked rows: 0 \| open spots: 0/, /ERRORS: \[\]/],
   'courses': [/play landing: 4Some, Multi-Group, League/, /league opens: #leagues \| tab lit: #round/, /multi picked: #round \| step: Who's Playing\?/, /play tab after setup started: 4Some, Multi-Group, League/,
     /discover tabs: Courses, Games, Favorites \| on: Courses \| first card: Courses Near You \| location button: true/, /near: Near Encinitas, CA \| sections: Played by Friends Nearby \/ Featured Course \/ All Courses Near You \/ Find a Course/, /featured: (Encinitas Ranch Golf Course|Aviara Golf Club) \| all near: Encinitas Ranch Golf Course1\.2 mi \| Aviara Golf Club5\.4 mi/,
     /games view jump box gone: true \| sections: Singles \/ Team \/ Multi-Team \/ League \/ Your Favorites/, /book: https:\/\/book\.example\/encinitas \| call: tel:7609441936 \| site: true/, /course facts: Encinitas, CA · Public · Par 72 · 6,587 yds \| address: 1275 Quail/,
-    /holes listed: 18/, /after LD: Longest Drive: .* · 288 yds/, /hole 3 box: Closest to the Pin/, /your rounds: 1round played \| 72best score/,
+    /tee grid: Tee \| Yards \| Rating \/ Slope \| You Get \|\| Blue6,58771\.4 \/ 128\d+shoot \d+ for net par/, /holes listed: 18/, /gps buttons: Check Distance, Drive Distance/, /distance: Front353 \| Middle365 \| Back377/,
+    /drive started: Drive started at the tee.* \| button: Mark My Ball/, /drive: Your drive: 292 yds\. That's the longest drive on this hole\. \| LD box: Longest Drive: .* · 292 yds/, /after LD: Longest Drive: .* · 288 yds/, /hole 3 box: Closest to the Pin/, /your rounds: 1round played \| 72best score/,
     /hole 1: 1Par 4366 yds 288 yds .*Longest drive/, /hole 3: 3Par 3366 yds 7 ft .*Closest to the pin/, /profile tab: profileTab \| tabs: Home, Social, Play, Discover, Profile/, /ERRORS: \[\]/],
   'late-add': [/list rows: Alex You \/ Jack Ryan/, /on hole: 4/, /mid-round hint: true/, /catch-up line: Kim Lee joined late: holes 1–3 to fill in\./, /boxes: 3/,
     /kim scores: 5,4,-/, /still to fill: Kim Lee joined late: hole 3 to fill in\./, /after par fill: 5,4,\d \| card gone: true/],

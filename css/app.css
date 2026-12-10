@@ -415,3 +415,10 @@ details ul{font-size:14px;padding-left:18px}
 .psearch{width:100%;margin:2px 0 8px}.pgroup{list-style:none;border-bottom:1px solid var(--line)}.pgroup>.row{flex-wrap:nowrap}.pgroup>.row .ghead{flex:1}
 .pgroup .plist{margin:0 0 8px 12px}.prow2.muted{opacity:.7}.ppick input:disabled+.mono{opacity:.5}
 .nearlist li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+/* On-course GPS and the tee grid */
+.gpsbox{margin-top:12px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.gpsnums{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;text-align:center;align-items:end}.gpsnums small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.gpsnums b{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}.gpsnums .mid b{font-size:44px;color:var(--green)}
+.gpsdrive{margin:0 0 8px;text-align:center;font-size:14px}
+.tscroll{overflow-x:auto}.tgrid{width:100%;border-collapse:collapse;font-size:14px}.tgrid th,.tgrid td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tgrid thead th{font-size:12px;color:var(--mute);font-weight:700}.tgrid td b{font-size:17px;font-variant-numeric:tabular-nums}.tgrid td small{display:block;color:var(--mute);font-size:11px}

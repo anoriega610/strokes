@@ -560,6 +560,58 @@ function scoreMark(g, par) {
   if (g == null) return '';
   return `<span class="mk ${markKind(g, par)}">${g}</span>`;
 }
+// GPS on the scoring screen: one tap for yards to the green, two taps to measure a drive (only while you press)
+const gps = { holes: null, center: null, busy: '', msg: '', last: null, drive: null };
+const gpsYards = (a, b) => { const t = x => x * Math.PI / 180, dl = t(b[0] - a[0]), dn = t(b[1] - a[1]);
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dn / 2) ** 2; return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)) * 1.09361); };
+function gpsPos() {
+  return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("This phone or browser can't share its location."));
+    navigator.geolocation.getCurrentPosition(p => ok({ at: [p.coords.latitude, p.coords.longitude], acc: Math.round((p.coords.accuracy || 0) * 1.09361) }),
+      e => no(new Error(e.code === 1 ? "Location is off for Strokes. Allow it in your phone's settings to use GPS." : "Couldn't get a GPS fix. Try again in a few seconds.")),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); });
+}
+async function gpsCheck() {
+  const h = R().hole; gps.busy = 'check'; gps.msg = ''; render();
+  try {
+    const me = await gpsPos();
+    if (!gps.holes || gpsYards(gps.center, me.at) > 1600) {
+      const res = await fetch(`api/greens?lat=${me.at[0]}&lng=${me.at[1]}`), data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'The course map is unavailable right now.');
+      if (data.error && !(data.holes || []).length) throw new Error(data.error);
+      gps.holes = data.holes || []; gps.center = me.at;
+    }
+    const cands = gps.holes.filter(x => x.ref === h + 1 && x.green).sort((a, b) => Math.min(gpsYards(me.at, a.green), gpsYards(me.at, a.tee || a.green)) - Math.min(gpsYards(me.at, b.green), gpsYards(me.at, b.tee || b.green)));
+    const x = cands[0];
+    if (!x || gpsYards(me.at, x.green) > 900) gps.last = { h, none: true, acc: me.acc };
+    else gps.last = { h, mid: gpsYards(me.at, x.green), front: x.front ? gpsYards(me.at, x.front) : null, back: x.back ? gpsYards(me.at, x.back) : null, acc: me.acc, t: Date.now() };
+  } catch (e) { gps.msg = e.message; }
+  gps.busy = ''; render();
+}
+async function gpsDrive() {
+  const h = R().hole; gps.busy = 'drive'; gps.msg = ''; render();
+  try {
+    const me = await gpsPos();
+    if (!gps.drive || gps.drive.h !== h) { gps.drive = { h, start: me.at, acc: me.acc }; gps.busy = ''; return render(); }
+    const yds = gpsYards(gps.drive.start, me.at); gps.drive = null; gps.busy = '';
+    if (yds < 30 || yds > 450) { gps.msg = `That measured ${yds} yds, which doesn't look like a drive. Mark the tee again to retry.`; return render(); }
+    // goes through the normal tap path so scorekeepers on other phones get it too
+    const b = document.createElement('button'); b.hidden = true; b.dataset.act = 'driveSet'; b.dataset.v = yds; $('#view').appendChild(b); b.click(); b.remove();
+  } catch (e) { gps.busy = ''; gps.msg = e.message; render(); }
+}
+function gpsCard(h, par) {
+  const L = gps.last && gps.last.h === h ? gps.last : null, d = gps.drive && gps.drive.h === h ? gps.drive : null;
+  return `<div class="gpsbox">
+    ${L && !L.none ? `<div class="gpsnums"><div><small>Front</small><b>${L.front ?? '–'}</b></div><div class="mid"><small>Middle</small><b>${L.mid}</b></div><div><small>Back</small><b>${L.back ?? '–'}</b></div></div>
+      <p class="hint" style="margin:4px 0 0;text-align:center">Yards to the green · GPS within about ${L.acc || '?'} yds</p>` : ''}
+    ${L && L.none ? `<p class="hint" style="margin:0 0 6px">Hole ${h + 1} isn't on the course map near you yet, so there's no yardage for it.</p>` : ''}
+    ${d ? `<p class="gpsdrive">Drive started at the tee. Walk to your ball, then tap <b>Mark My Ball</b>.</p>` : ''}
+    <div class="row" style="justify-content:center">
+      <button data-act="gpsCheck" ${gps.busy ? 'disabled' : ''}>${gps.busy === 'check' ? 'Finding You…' : L ? 'Check Again' : 'Check Distance'}</button>
+      ${par !== 3 ? `<button data-act="gpsDrive" class="${d ? 'pri' : ''}" ${gps.busy ? 'disabled' : ''}>${gps.busy === 'drive' ? 'Finding You…' : d ? 'Mark My Ball' : 'Drive Distance'}</button>${d ? '<button class="linkish" data-act="gpsDriveCancel">Cancel</button>' : ''}` : ''}
+    </div>
+    ${gps.msg ? `<p class="hint" style="margin:6px 0 0;text-align:center">${esc(gps.msg)}</p>` : ''}
+  </div>`;
+}
 // Optional on each hole: closest to the pin (par 3) or longest drive (par 4 and 5). Feeds the course page's hole records.
 function holeStatBox(c, vis, h, par) {
   const p3 = par === 3, who = pickOf('h:p:' + h), val = pickOf('h:v:' + h), lbl = p3 ? 'Closest to the Pin' : 'Longest Drive';
@@ -601,6 +653,7 @@ function playParts() {
     ${bbbs.map(x => `<div class="wolf"><b>Bingo Bango Bongo</b>${BBB.map(k => { const cur = pickOf(`b:${x.g.id}:${h}:${k}`); return `
       <div style="margin-top:8px"><span class="hint" style="margin:0">${BBB_LABEL[k]}</span>
       <div class="row" style="margin-top:4px">${x.gc.ids.map(i => `<button data-act="bbb" data-g="${x.g.id}" data-k="${k}" data-pick="${i}" class="${cur === i ? 'on' : ''}">${esc(short(c.name(i)))}</button>`).join('')}</div></div>`; }).join('')}</div>`).join('')}
+    ${gpsCard(h, par)}
     ${holeStatBox(c, vis, h, par)}
     <div class="row" style="margin-top:14px">
       ${h > 0 ? `<button data-act="go" data-h="${h - 1}">← Last Hole</button>` : ''}

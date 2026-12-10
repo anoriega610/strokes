@@ -295,6 +295,13 @@ function onClick(e) {
     case 'gameWhoAll': r.games.find(x => x.id === d.g).who = []; break;
     case 'gameWhoGroup': { const g = r.games.find(x => x.id === d.g), all = makeCtx().ids; g.who = all.filter(i => groupOf(i) === +d.v); if (g.who.length === all.length) g.who = []; break; }
     case 'grp': viewGroup = d.v === 'all' ? 'all' : +d.v; render(); return;
+    case 'gpsCheck': gpsCheck(); return;
+    case 'gpsDrive': gpsDrive(); return;
+    case 'gpsDriveCancel': gps.drive = null; render(); return;
+    case 'driveSet': { const v = +d.v, k = r.hole, cur = +(r.picks?.['h:v:' + k] || 0), me = r.playing.includes(S.meId) ? S.meId : null;
+      if (me && (!r.picks?.['h:p:' + k] || v > cur)) { r.picks ||= {}; r.picks['h:p:' + k] = me; r.picks['h:v:' + k] = String(v); gps.msg = `Your drive: ${v} yds. That's the longest drive on this hole.`; }
+      else gps.msg = me ? `Your drive: ${v} yds. ${short(P(r.picks['h:p:' + k])?.name || 'Someone')} still has the longest at ${cur} yds.` : `That drive measured ${v} yds.`;
+      break; }
     case 'hsPick': { const k = 'h:p:' + r.hole; r.picks ||= {}; if (r.picks[k] === d.pick) { delete r.picks[k]; delete r.picks['h:v:' + r.hole]; } else r.picks[k] = d.pick; break; }
     case 'hsSave': { const v = parseInt($('#hsVal')?.value, 10); r.picks ||= {}; if (v > 0 && v < 1000) r.picks['h:v:' + r.hole] = String(v); else delete r.picks['h:v:' + r.hole]; break; }
     case 'bbb': { const k = `b:${d.g}:${r.hole}:${d.k}`; r.picks ||= {}; if (r.picks[k] === d.pick) delete r.picks[k]; else r.picks[k] = d.pick; break; }

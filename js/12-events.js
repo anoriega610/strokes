@@ -92,6 +92,7 @@ function onClick(e) {
   if (d.act === 'chatNoteOk') { chat.note = ''; return render(); }
   if (d.act === 'allNear') { disc.allNear = true; return render(); }
   if (d.act === 'areaCancel') { disc.editArea = false; return render(); }
+  if (d.act === 'discKind') { disc.kind = disc.kind === d.v ? null : d.v; window.scrollTo(0, 0); return render(); }
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }
   if (d.act === 'discSave') return discoverSave(d.id);
   if (d.act === 'playCourse') { const c = findCourse(d.id); if (!c || isStarted()) return; if (!isDrafting()) newDraft(); applyCourse(R(), c); S.updatedAt = Date.now(); save(); location.hash = '#round'; return; }

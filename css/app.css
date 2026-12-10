@@ -433,3 +433,4 @@ details ul{font-size:14px;padding-left:18px}
 .msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.msg .msender{display:block;font-weight:700;font-size:12px;color:var(--mute)}.msg .meta{display:block;font-size:11px;opacity:.7;margin-top:2px}
 .msg.mine .meta{text-align:right}.msg .linkish{font-size:11px;padding:0;min-height:0}.chatday{text-align:center;font-size:12px;color:var(--mute);margin:8px 0 2px}
 .chatform{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:10px}.chatform textarea{font:inherit;flex:1;resize:none;min-height:44px;max-height:140px;border-radius:22px;padding:10px 14px}
+.gkseg{margin-top:8px}.gkseg button{font-size:14px}

@@ -508,7 +508,8 @@ function nearbyCards() {
 function viewDiscover() {
   const tabs = [['courses', 'Courses'], ['games', 'Games'], ['favorites', 'Favorites']], favG = (S.favGames || []).filter(k => GAMES[k] && !GAMES[k].hidden).length, favC = (S.favCourses || []).map(findCourse).filter(Boolean);
   const head = `<section class="card wizhead"><h1>Discover</h1><p class="hint" style="margin:4px 0 0">Courses near you, where your friends have been playing, and every game you can play.</p>
-    <div class="seg discseg" role="tablist" aria-label="Discover">${tabs.map(([k, l]) => `<button role="tab" data-act="discShow" data-v="${k}" class="${disc.show === k ? 'on' : ''}" aria-selected="${disc.show === k}">${l}${k === 'favorites' && favG + favC.length ? ` <small>${favG + favC.length}</small>` : ''}</button>`).join('')}</div></section>`;
+    <div class="seg discseg" role="tablist" aria-label="Discover">${tabs.map(([k, l]) => `<button role="tab" data-act="discShow" data-v="${k}" class="${disc.show === k ? 'on' : ''}" aria-selected="${disc.show === k}">${l}${k === 'favorites' && favG + favC.length ? ` <small>${favG + favC.length}</small>` : ''}</button>`).join('')}</div>
+    ${disc.show === 'games' ? `<div class="seg discseg gkseg" role="group" aria-label="Kind of game">${[['Solo', 'Solo'], ['Singles', 'Singles'], ['Team', 'Team'], ['MultiTeam', 'Multi-Team']].map(([k, l]) => `<button data-act="discKind" data-v="${k}" class="${disc.kind === k ? 'on' : ''}" aria-pressed="${disc.kind === k}">${l}</button>`).join('')}</div>` : ''}</section>`;
   if (disc.show === 'courses') {
     return `${head}${nearbyCards()}<section class="card"><h2>Find a Course</h2><form id="discForm" class="row"><input id="dq" type="search" value="${esc(disc.q)}" placeholder="Search any US course" style="flex:1 1 180px;width:auto" aria-label="Search courses"><button class="pri" type="submit">Search</button></form>
       ${disc.msg ? `<p class="hint">${esc(disc.msg)}</p>` : ''}
@@ -531,12 +532,14 @@ function viewGames(onlyFavs) {
   const sec = { Solo: list.filter(([, G]) => G.solo), Singles: list.filter(([, G]) => !G.solo && !G.team && !G.teams), Team: list.filter(([, G]) => (G.team || G.teams) && G.teams !== 'any'), 'Multi-Team': list.filter(([, G]) => G.teams === 'any') };
   const desc = { Solo: 'Personal challenges with no money. Play them alone, or everyone takes one on at once.', Singles: 'Every player for themselves: the whole group, or one against one.', Team: 'Two teams, usually 2 v 2 inside a foursome.', 'Multi-Team': '2 to 4 teams of any size, or two teams over several rounds. Great for outings and trips.',
     League: 'Season-long standings with your regulars. Pick one of these when you start a league on Play → League.' };
-  return `${Object.keys(sec).map(t => `<section class="card" id="gk-${t.replace(/\W/g, '')}"><h2>${t}</h2><p class="hint" style="margin:0 0 6px">${desc[t]}</p>${sec[t].map(x => card(x)).join('')}
+  const only = !onlyFavs && disc.kind ? disc.kind : null;
+  return `${Object.keys(sec).filter(t => !only || t.replace(/\W/g, '') === only).map(t => `<section class="card" id="gk-${t.replace(/\W/g, '')}"><h2>${t}</h2><p class="hint" style="margin:0 0 6px">${desc[t]}</p>${sec[t].map(x => card(x)).join('')}
     ${t === 'Multi-Team' ? `<article class="gcard"><div class="ghead"><h3>Ryder Cup</h3></div>
       <p>Two teams play for points over 1 to 8 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Pick Ryder Cup on the How Are You Playing step.</p>
       <dl class="gfacts"><div><dt>Players</dt><dd>2–16 players</dd></div><div><dt>Format</dt><dd>Two teams, 1 to 8 rounds</dd></div></dl></article>` : ''}</section>`).join('')}
-  <section class="card" id="gk-League"><h2>League</h2><p class="hint" style="margin:0 0 6px">${desc.League}</p>${Object.values(LEAGUE_FORMATS).map(F => `<article class="gcard"><div class="ghead"><h3>${esc(F.name)}</h3></div><p>${esc(F.blurb)}</p></article>`).join('')}
+  ${only ? `<div class="row"><button class="ghost" data-act="discKind" data-v="${only}">Show Every Kind of Game</button></div>` : `  <section class="card" id="gk-League"><h2>League</h2><p class="hint" style="margin:0 0 6px">${desc.League}</p>${Object.values(LEAGUE_FORMATS).map(F => `<article class="gcard"><div class="ghead"><h3>${esc(F.name)}</h3></div><p>${esc(F.blurb)}</p></article>`).join('')}
     <div class="row"><a class="btn ghost" href="#leagues">Go to Leagues</a></div></section>
   <section class="card" id="gk-Favorites"><h2>Your Favorites</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game and it shows here and first on the Games step.</p>'}</section>
+  `}
   <div class="row"><a class="btn pri" href="#round">Set Up a Round</a></div>`;
 }

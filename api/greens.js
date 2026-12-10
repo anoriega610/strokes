@@ -2,13 +2,14 @@
 //   →  { holes: [{ ref, par, tee: [lat, lng], green: [lat, lng], front: [lat, lng], back: [lat, lng] }] }
 // From OpenStreetMap (Overpass API, no key): each golf=hole line runs tee → green; golf=green outlines give front/back.
 // Cached by Vercel for a week per rounded spot.
-export const config = { maxDuration: 25 };
+export const config = { maxDuration: 45 };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const timed = (url, opt = {}, ms = 9000) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); return fetch(url, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t)); };
-async function overpass(q) {
+async function overpass(q, diag) {
   for (const u of OVERPASS) {
-    try { const r = await timed(u, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'Strokes golf app (strokes-golf-games.vercel.app)' }, body: 'data=' + encodeURIComponent(q) });
-      if (r.ok) { const j = await r.json(); if (Array.isArray(j.elements)) return j; } } catch (_) {}
+    try { const r = await timed(u, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'Strokes golf app (strokes-golf-games.vercel.app)' }, body: 'data=' + encodeURIComponent(q) }, 13000);
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j.elements)) return j; diag.push(new URL(u).host + ': no elements'); }
+      else diag.push(new URL(u).host + ': ' + r.status); } catch (e) { diag.push(new URL(u).host + ': ' + (e.name === 'AbortError' ? 'timed out' : e.message)); }
   }
   return null;
 }
@@ -46,9 +47,9 @@ export default async function handler(req, res) {
   const lat = parseFloat(req.query.lat), lng = parseFloat(req.query.lng);
   if (!isFinite(lat) || !isFinite(lng)) return res.status(400).json({ error: 'Send a location.' });
   const la = Math.round(lat * 200) / 200, ln = Math.round(lng * 200) / 200;   // ~500 m grid so a whole course shares the cache
-  const q = `[out:json][timeout:20];(way["golf"="hole"](around:2500,${la},${ln});way["golf"="green"](around:2500,${la},${ln}););out geom tags;`;
-  const j = await overpass(q);
-  if (!j) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ holes: [], error: 'The course map is busy right now. Try again in a minute.' }); }
+  const q = `[out:json][timeout:25];(way["golf"="hole"](around:2000,${la},${ln});way["golf"="green"](around:2000,${la},${ln}););out body geom;`;
+  const diag = [], j = await overpass(q, diag);
+  if (!j) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ holes: [], error: 'The course map is busy right now. Try again in a minute.', diag }); }
   res.setHeader('Cache-Control', 's-maxage=604800, stale-while-revalidate=2592000');
   res.status(200).json({ center: [la, ln], holes: buildHoles(j.elements) });
 }
